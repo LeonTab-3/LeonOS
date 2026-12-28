@@ -191,5 +191,10 @@ Item {
         Choice { text: root.say("Ausschalten", "Shut down"); visible: sddm.canPowerOff; onClicked: sddm.powerOff() }
     }
 
-    Component.onCompleted: (userIndex >= 0 ? password : nameField).forceActiveFocus()
+    Component.onCompleted: {
+        // Vor der ersten Anmeldung merkt sich SDDM noch niemanden. Dann ist das erste Konto vorgewählt.
+        if (userIndex < 0 && users.count > 0)
+            user = users.objectAt(0).name;
+        (userIndex >= 0 ? password : nameField).forceActiveFocus();
+    }
 }

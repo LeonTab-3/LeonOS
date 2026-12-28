@@ -185,7 +185,7 @@ def general(world: World) -> dict[str, dict[str, object]]:
             "author": "Leon Tabasco", "comment": f"LeonOS {world.name}: rundes Glas", "respect_DE": True, "x11drag": "all",
             "alt_mnemonic": True, "left_tabs": True, "attach_active_tab": False, "embedded_tabs": False, "joined_inactive_tabs": False,
             "mirror_doc_tabs": False, "group_toolbar_buttons": False, "toolbar_item_spacing": 3, "toolbar_interior_spacing": 4,
-            "spread_progressbar": True, "progressbar_thickness": 8, "composite": True, "translucent_windows": True, "blurring": True,
+            "spread_progressbar": True, "composite": True, "translucent_windows": True, "blurring": True,
             "popup_blurring": True, "menu_shadow_depth": MENU_SHADOW, "menu_blur_radius": MENU_CORNER - 1,
             "tooltip_shadow_depth": TIP_SHADOW, "tooltip_blur_radius": TIP_CORNER - 1,
             "spread_menuitems": False, "menu_separator_height": 9, "scroll_width": 12, "scroll_arrows": False, "scroll_min_extent": 48,
