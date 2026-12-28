@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Claude Code
+Comment=KI-Assistent zum Programmieren im Terminal
+Exec=konsole --separate -p tabtitle=Claude -e claude
+Icon=utilities-terminal
+Categories=Development;
+Keywords=claude;ki;ai;code;

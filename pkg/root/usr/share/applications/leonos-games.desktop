@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Spiele einrichten
+Comment=Steam, Heroic, Lutris oder Bottles installieren
+Exec=leon --gui games
+Icon=applications-games
+Categories=Game;

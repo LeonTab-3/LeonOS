@@ -1,0 +1,31 @@
+name: Prüfen
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  werkzeuge:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run: pip install pytest pytest-cov ruff
+      - run: ruff check .
+      - run: shellcheck build.sh scripts/*.sh pkg/DEBIAN/{preinst,postinst,prerm,postrm} pkg/root/usr/bin/leon pkg/root/usr/lib/leonos/leonos-install-deb pkg-live/root/usr/lib/leonos/leonos-live-setup
+      - run: python3 -m pytest --cov
+
+  zentrale:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    env:
+      LANG: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+      - run: apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build qt6-base-dev qt6-base-private-dev libqtermwidget6-2-dev libutf8proc-dev liblayershellqtinterface-dev fonts-jetbrains-mono
+      - run: cmake -S zentrale -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: ctest --test-dir build --output-on-failure

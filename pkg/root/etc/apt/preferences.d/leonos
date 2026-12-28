@@ -1,0 +1,23 @@
+# Firefox als echtes Paket von Mozilla statt als Snap-Platzhalter.
+Package: firefox firefox-l10n-*
+Pin: origin packages.mozilla.org
+Pin-Priority: 1001
+
+# Snap wird nicht ungefragt mitinstalliert. Wer Snap will:
+# diese Datei anpassen und "sudo apt install snapd" ausführen.
+Package: snapd
+Pin: release a=*
+Pin-Priority: -10
+
+Package: firefox
+Pin: release o=Ubuntu
+Pin-Priority: -1
+
+# Von Microsoft kommt nur PowerShell, nichts sonst.
+Package: *
+Pin: origin packages.microsoft.com
+Pin-Priority: -1
+
+Package: powershell
+Pin: origin packages.microsoft.com
+Pin-Priority: 500

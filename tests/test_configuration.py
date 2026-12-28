@@ -1,0 +1,93 @@
+"""Prüft, dass die Konfigurationsdateien zueinander passen."""
+
+import configparser
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+SYSTEM = ROOT / "pkg/root"
+LISTS = sorted((ROOT / "config/packages").glob("*.list"))
+
+
+def read_desktop(path):
+    parser = configparser.ConfigParser(interpolation=None, strict=True)
+    parser.optionxform = str
+    parser.read(path, encoding="utf-8")
+    return parser
+
+
+def packages():
+    lines = [line.strip() for path in LISTS for line in path.read_text().splitlines()]
+    return [line for line in lines if line and not line.startswith("#")]
+
+
+def test_package_lists_have_no_duplicates():
+    names = packages()
+    assert sorted(names) == sorted(set(names))
+
+
+def test_package_names_are_valid():
+    assert [name for name in packages() if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+(:i386)?", name)] == []
+
+
+DESKTOP_FILES = sorted(path for path in ROOT.glob("pkg*/root/**/*.desktop") if path.is_file())
+
+
+@pytest.mark.parametrize("path", DESKTOP_FILES, ids=lambda path: path.name)
+def test_desktop_files_are_complete(path):
+    entry = read_desktop(path)["Desktop Entry"]
+    assert entry["Type"] == "Application"
+    assert entry["Name"]
+    assert entry["Exec"]
+
+
+def test_every_program_type_opens_with_leonos():
+    types = read_desktop(SYSTEM / "usr/share/applications/leonos-open.desktop")["Desktop Entry"]["MimeType"]
+    defaults = read_desktop(SYSTEM / "etc/xdg/mimeapps.list")["Default Applications"]
+    for mime in filter(None, types.split(";")):
+        assert defaults[mime] == "leonos-open.desktop;"
+
+
+def test_every_signed_source_has_its_key():
+    script = (ROOT / "scripts/20-package.sh").read_text()
+    for source in (SYSTEM / "etc/apt/sources.list.d").glob("*.sources"):
+        for key in re.findall(r"^Signed-By: .*/(leonos-.*\.gpg)$", source.read_text(), re.MULTILINE):
+            assert key in script
+            assert (ROOT / "config/keys" / key.removeprefix("leonos-")).stat().st_size > 0
+
+
+def test_every_source_is_signed():
+    for source in (SYSTEM / "etc/apt/sources.list.d").glob("*.sources"):
+        text = source.read_text()
+        assert text.count("Types:") == text.count("Signed-By:")
+
+
+def test_polkit_action_matches_helper():
+    from leonos.opener import DEB_HELPER
+
+    policy = (SYSTEM / "usr/share/polkit-1/actions/org.leonos.install-deb.policy").read_text()
+    assert DEB_HELPER in policy
+    assert "<allow_active>auth_admin</allow_active>" in policy
+    assert (SYSTEM / DEB_HELPER.lstrip("/")).stat().st_mode & 0o111
+
+
+def test_look_and_feel_metadata_is_valid():
+    folder = SYSTEM / "usr/share/plasma/look-and-feel/org.leonos.desktop"
+    metadata = json.loads((folder / "metadata.json").read_text())
+    assert metadata["KPlugin"]["Id"] == folder.name
+
+
+def test_installer_modules_with_settings_are_used():
+    calamares = ROOT / "pkg-live/root/etc/calamares"
+    settings = (calamares / "settings.conf").read_text()
+    for module in (calamares / "modules").glob("*.conf"):
+        assert module.stem.split("-")[0] in settings
+
+
+def test_installer_uses_subvolumes_required_by_timeshift():
+    mount = (ROOT / "pkg-live/root/etc/calamares/modules/mount.conf").read_text()
+    assert "subvolume: /@ }" in mount
+    assert "subvolume: /@home }" in mount

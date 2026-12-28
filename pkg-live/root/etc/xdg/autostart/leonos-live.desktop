@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Live-System vorbereiten
+Exec=/usr/lib/leonos/leonos-live-setup
+NoDisplay=true
+OnlyShowIn=KDE;

@@ -1,0 +1,10 @@
+# Startdatei für den Linux-Reiter der Zentrale. Eigenes gehört in ~/.bashrc.
+[ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -f ~/.bashrc ] && . ~/.bashrc
+
+printf '\n  \033[1;33mLEONOS\033[0m  %s auf %s\n\n' "$(id -un)" "$(uname -r)"
+printf '  \033[33mleon open DATEI\033[0m   Programm starten oder installieren\n'
+printf '  \033[33mleon games\033[0m        Steam und andere Spiele-Apps holen\n'
+printf '  \033[33mleon box kali\033[0m     Kali, Arch, Fedora, Debian oder Ubuntu im Container\n'
+printf '  \033[33mleon status\033[0m       Was dieses System kann\n'
+printf '  \033[33mclaude\033[0m            Claude Code\n\n'

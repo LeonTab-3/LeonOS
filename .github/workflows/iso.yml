@@ -1,0 +1,42 @@
+name: ISO bauen
+# Startet per Knopf unter "Actions" oder beim Hochladen eines Tags wie v1.0
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iso
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Platz schaffen
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - name: Werkzeuge installieren
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mmdebstrap squashfs-tools xorriso ubuntu-keyring grub-common mtools dosfstools librsvg2-bin
+      - name: LeonOS bauen
+        run: sudo ./build.sh all
+      - name: Aufteilen
+        # GitHub erlaubt höchstens 2 GB je Datei
+        run: |
+          cd out
+          sudo chown -R "$USER" .
+          split -b 1900M -d -a 1 leonos-*-amd64.iso leonos-amd64.iso.teil
+          ls -lh
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('bau-{0}', github.run_number) }}
+        run: |
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "LeonOS $TAG" \
+            --notes-file docs/HERUNTERLADEN.md out/leonos-amd64.iso.teil* out/*.sha256

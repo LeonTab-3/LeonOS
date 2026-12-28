@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Boost umschalten
+Comment=Höchstleistung an- oder ausschalten
+Exec=leon --gui boost
+Icon=speedometer
+Categories=System;

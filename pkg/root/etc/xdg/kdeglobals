@@ -1,0 +1,9 @@
+[KDE]
+LookAndFeelPackage=org.leonos.desktop
+SingleClick=false
+
+[General]
+ColorScheme=BreezeDark
+AccentColor=242,163,58
+font=Inter,10,-1,5,400,0,0,0,0,0
+fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0

@@ -1,0 +1,19 @@
+[Default Applications]
+application/x-ms-dos-executable=leonos-open.desktop;
+application/x-msdownload=leonos-open.desktop;
+application/vnd.microsoft.portable-executable=leonos-open.desktop;
+application/x-msi=leonos-open.desktop;
+application/x-ms-installer=leonos-open.desktop;
+application/vnd.debian.binary-package=leonos-open.desktop;
+application/x-deb=leonos-open.desktop;
+application/x-rpm=leonos-open.desktop;
+application/vnd.appimage=leonos-open.desktop;
+application/x-iso9660-appimage=leonos-open.desktop;
+application/vnd.flatpak.ref=leonos-open.desktop;
+application/vnd.flatpak=leonos-open.desktop;
+application/x-apple-diskimage=leonos-open.desktop;
+application/x-xar=leonos-open.desktop;
+text/html=firefox.desktop;
+x-scheme-handler/http=firefox.desktop;
+x-scheme-handler/https=firefox.desktop;
+application/pdf=org.kde.okular.desktop;

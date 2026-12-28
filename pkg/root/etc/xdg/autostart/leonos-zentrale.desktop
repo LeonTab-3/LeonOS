@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LeonOS Zentrale
+Exec=leonos-zentrale
+Icon=leonos
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=1

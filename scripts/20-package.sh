@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Baut das Paket leonos-desktop aus pkg/ und den erzeugten Grafiken.
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+require_tools dpkg-deb rsvg-convert python3
+
+art="$BUILD_DIR/art"
+mkdir -p "$OUT_DIR"
+
+# Kopiert einen Paketordner in einen frischen Arbeitsbereich.
+prepare_stage() {
+  local source="$1" stage="$2"
+  rm -rf "${BUILD_DIR:?}/${stage:?}"
+  mkdir -p "$BUILD_DIR/$stage"
+  cp -a "$source/root/." "$BUILD_DIR/$stage/"
+  cp -a "$source/DEBIAN" "$BUILD_DIR/$stage/DEBIAN"
+  find "$BUILD_DIR/$stage" -name '*.pyc' -delete
+  find "$BUILD_DIR/$stage" -name __pycache__ -type d -empty -delete
+}
+
+# Trägt Version und Konfigurationsdateien ein und baut das .deb.
+build_deb() {
+  local stage="$1" name="$2"
+  # Alles unter /etc ist Konfiguration: Änderungen des Nutzers überleben Updates.
+  (cd "$stage" && find etc -type f ! -name lsb-release ! -name 'issue*' -printf '/%p\n' | sort) \
+    > "$stage/DEBIAN/conffiles"
+  sed -i "s/@VERSION@/$OS_VERSION/" "$stage/DEBIAN/control"
+  chmod -R u=rwX,go=rX "$stage"
+  dpkg-deb --root-owner-group --build "$stage" "$OUT_DIR/${name}_${OS_VERSION}_amd64.deb" >&2
+}
+
+stage="$BUILD_DIR/pkg"
+prepare_stage "$REPO_ROOT/pkg" pkg
+
+log "Erzeuge Grafiken"
+python3 "$REPO_ROOT/assets/generate.py" "$art"
+share="$stage/usr/share"
+mkdir -p "$share/leonos" "$share/keyrings" "$share/icons/hicolor/scalable/apps"
+cp "$art/logo.svg" "$share/icons/hicolor/scalable/apps/leonos.svg"
+rsvg-convert -w 220 "$art/logo.svg" -o "$share/plymouth/themes/leonos/logo.png"
+rsvg-convert -w 3840 "$art/wallpaper.svg" -o "$share/wallpapers/LeonOS/contents/images/3840x2160.png"
+rsvg-convert -w 1920 "$art/wallpaper.svg" -o "$share/leonos/grub-hintergrund.png"
+
+cp "$REPO_ROOT/config/keys/mozilla.gpg" "$share/keyrings/leonos-mozilla.gpg"
+cp "$REPO_ROOT/config/keys/claude-code.gpg" "$share/keyrings/leonos-claude-code.gpg"
+cp "$REPO_ROOT/config/keys/microsoft.gpg" "$share/keyrings/leonos-microsoft.gpg"
+cp "$REPO_ROOT/config/keys/flathub.flatpakrepo" "$share/flatpak/remotes.d/"
+
+[[ -x $BUILD_DIR/bin/leonos-zentrale ]] || die "Die Zentrale fehlt. Erst scripts/15-zentrale.sh ausführen."
+install -m 0755 "$BUILD_DIR/bin/leonos-zentrale" "$stage/usr/bin/leonos-zentrale"
+
+log "Schreibe Systemkennung"
+mkdir -p "$stage/usr/lib"
+cat > "$stage/usr/lib/os-release" <<EOF
+PRETTY_NAME="$OS_NAME $OS_VERSION"
+NAME="$OS_NAME"
+VERSION_ID="$OS_VERSION"
+VERSION="$OS_VERSION (Savanne)"
+VERSION_CODENAME=$BASE_SUITE
+ID=$OS_ID
+ID_LIKE="ubuntu debian"
+UBUNTU_CODENAME=$BASE_SUITE
+LOGO=leonos
+EOF
+cat > "$stage/etc/lsb-release" <<EOF
+DISTRIB_ID=$OS_NAME
+DISTRIB_RELEASE=$OS_VERSION
+DISTRIB_CODENAME=$BASE_SUITE
+DISTRIB_DESCRIPTION="$OS_NAME $OS_VERSION"
+EOF
+printf '%s %s \\n \\l\n\n' "$OS_NAME" "$OS_VERSION" > "$stage/etc/issue"
+printf '%s %s\n' "$OS_NAME" "$OS_VERSION" > "$stage/etc/issue.net"
+
+build_deb "$stage" leonos-desktop
+
+live="$BUILD_DIR/pkg-live"
+prepare_stage "$REPO_ROOT/pkg-live" pkg-live
+cp "$share/plymouth/themes/leonos/logo.png" "$live/etc/calamares/branding/leonos/logo.png"
+build_deb "$live" leonos-live

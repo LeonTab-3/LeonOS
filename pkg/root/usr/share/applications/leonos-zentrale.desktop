@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LeonOS Zentrale
+Comment=Kommandozentrale mit Terminals und Messwerten
+Exec=leonos-zentrale
+Icon=leonos
+Categories=System;

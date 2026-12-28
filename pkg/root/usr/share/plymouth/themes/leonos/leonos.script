@@ -1,0 +1,35 @@
+Window.SetBackgroundTopColor(0.09, 0.07, 0.12);
+Window.SetBackgroundBottomColor(0.23, 0.12, 0.24);
+
+center_x = Window.GetX() + Window.GetWidth() / 2;
+center_y = Window.GetY() + Window.GetHeight() / 2;
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetPosition(center_x - logo.image.GetWidth() / 2, center_y - logo.image.GetHeight() / 2 - 40, 10);
+
+tick = 0;
+fun refresh() {
+  tick++;
+  logo.sprite.SetOpacity(0.8 + 0.2 * Math.Sin(tick / 18));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+message = Sprite();
+message.SetPosition(center_x - 200, center_y + 170, 10);
+fun show_message(text) {
+  image = Image.Text(text, 1, 0.89, 0.69);
+  message.SetImage(image);
+  message.SetX(center_x - image.GetWidth() / 2);
+}
+Plymouth.SetMessageFunction(show_message);
+
+# Passwortabfrage bei verschlüsselter Festplatte
+fun ask_password(prompt, bullets) {
+  dots = "";
+  for (index = 0; index < bullets; index++) dots += "*";
+  show_message(prompt + "  " + dots);
+}
+Plymouth.SetDisplayPasswordFunction(ask_password);
+fun show_normal() { show_message(""); }
+Plymouth.SetDisplayNormalFunction(show_normal);

@@ -1,0 +1,11 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Id": "org.leonos.desktop",
+    "Name": "LeonOS",
+    "Description": "Dunkle Oberfläche in den Farben der Savanne",
+    "Authors": [{ "Name": "Leon Tabasco" }],
+    "Version": "1.0"
+  },
+  "X-Plasma-APIVersion": "2"
+}

@@ -1,0 +1,7 @@
+# Nur für PowerShell, siehe /etc/apt/preferences.d/leonos
+Types: deb
+URIs: https://packages.microsoft.com/ubuntu/26.04/prod
+Suites: resolute
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/leonos-microsoft.gpg

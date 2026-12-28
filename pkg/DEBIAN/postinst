@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+
+theme=/usr/share/plymouth/themes/leonos/leonos.plymouth
+link=/usr/share/plymouth/themes/default.plymouth
+update-alternatives --install "$link" default.plymouth "$theme" 200
+update-initramfs -u
+
+# add-apt-repository braucht eine Vorlage für den Namen "LeonOS".
+templates=/usr/share/python-apt/templates
+if [ -e "$templates/Ubuntu.info" ]; then ln -sf Ubuntu.info "$templates/LeonOS.info"; fi
+
+# Nur beim ersten Installieren, damit spätere Änderungen des Nutzers bleiben.
+if [ -z "$2" ]; then
+  if [ -e /etc/ufw/ufw.conf ]; then sed -i 's/^ENABLED=no/ENABLED=yes/' /etc/ufw/ufw.conf; fi
+fi

@@ -1,0 +1,9 @@
+Package: leonos-live
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Leon Tabasco <182363662+LeonTab-3@users.noreply.github.com>
+Section: admin
+Priority: optional
+Depends: leonos-desktop, casper, calamares, rsync, squashfs-tools, btrfs-progs, cryptsetup
+Description: Live-System und Installer von LeonOS
+ Wird nur auf dem Installationsmedium gebraucht und beim Installieren entfernt.

@@ -1,0 +1,7 @@
+# Nur im Live-System, der Installer entfernt sie wieder
+casper
+calamares
+qml6-module-qtquick-window
+qml6-module-qtquick-controls
+rsync
+squashfs-tools

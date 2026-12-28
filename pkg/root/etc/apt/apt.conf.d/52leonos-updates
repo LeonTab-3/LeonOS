@@ -1,0 +1,11 @@
+// Ubuntus Vorgabe filtert nach dem Namen der Distribution. Weil dieses System
+// "LeonOS" heißt, müssen die Quellen hier ausdrücklich genannt werden.
+Unattended-Upgrade::Origins-Pattern {
+  "origin=Ubuntu,archive=resolute-security";
+  "origin=Ubuntu,archive=resolute-updates";
+  "origin=Anthropic";
+  "site=packages.mozilla.org";
+  "site=packages.microsoft.com";
+};
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";

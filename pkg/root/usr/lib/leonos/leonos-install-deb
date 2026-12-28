@@ -1,0 +1,19 @@
+#!/bin/sh
+# Läuft über pkexec mit Root-Rechten und installiert genau ein .deb-Paket.
+set -eu
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive
+
+[ "$#" -eq 1 ] || { echo "Aufruf: leonos-install-deb PAKET.deb" >&2; exit 2; }
+case "$1" in /*) ;; *) echo "Es wird ein absoluter Pfad erwartet." >&2; exit 2 ;; esac
+
+# Erst kopieren, dann prüfen: So kann niemand die Datei zwischen
+# Prüfung und Installation austauschen.
+work=$(mktemp -d /var/tmp/leonos-deb.XXXXXX)
+trap 'rm -rf "$work"' EXIT
+cp -- "$1" "$work/paket.deb"
+dpkg-deb --info "$work/paket.deb" >/dev/null || { echo "Das ist kein gültiges .deb-Paket." >&2; exit 3; }
+
+chmod 0755 "$work"
+chmod 0644 "$work/paket.deb"
+apt-get update || echo "Paketlisten nicht aktualisiert, versuche es trotzdem." >&2
+apt-get install -y "$work/paket.deb"

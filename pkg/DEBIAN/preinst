@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Kennung des Systems: Die Originale von Ubuntu bleiben unter *.ubuntu erhalten.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+  for file in /usr/lib/os-release /etc/lsb-release /etc/issue /etc/issue.net; do
+    dpkg-divert --package leonos-desktop --add --rename --divert "$file.ubuntu" "$file" >/dev/null
+  done
+fi

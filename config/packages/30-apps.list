@@ -1,0 +1,37 @@
+# Windows-Programme (.exe, .msi), 64 und 32 Bit
+wine
+wine64
+wine32:i386
+winetricks
+winbind
+cabextract
+libgl1-mesa-dri:i386
+mesa-vulkan-drivers:i386
+libgnutls30t64:i386
+# Linux-Programme (.flatpakref, .AppImage, .rpm, fremde Distributionen)
+flatpak
+libfuse2t64
+distrobox
+podman
+uidmap
+passt
+fuse-overlayfs
+rpm2cpio
+# Mac-Abbilder (.dmg, .pkg) lesen
+7zip
+# Spiele
+gamemode
+mangohud
+# Entwicklung
+claude-code
+git
+curl
+wget
+build-essential
+python3-venv
+nodejs
+npm
+ripgrep
+jq
+htop
+fastfetch

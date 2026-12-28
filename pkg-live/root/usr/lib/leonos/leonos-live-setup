@@ -1,0 +1,7 @@
+#!/bin/sh
+# Legt im Live-System das Installationssymbol auf den Schreibtisch.
+set -eu
+grep -qw 'boot=casper' /proc/cmdline || exit 0
+desktop=$(xdg-user-dir DESKTOP)
+mkdir -p "$desktop"
+install -m 0755 /usr/share/applications/leonos-install.desktop "$desktop/leonos-install.desktop"

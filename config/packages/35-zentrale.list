@@ -1,0 +1,9 @@
+# Kommandozentrale und ihre Terminals
+libqtermwidget6-2
+liblayershellqtinterface6
+layer-shell-qt
+powershell
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+wl-clipboard

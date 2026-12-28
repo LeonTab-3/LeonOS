@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=LeonOS
+Description=Logo mit pulsierendem Ladebalken
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/leonos
+ScriptFile=/usr/share/plymouth/themes/leonos/leonos.script

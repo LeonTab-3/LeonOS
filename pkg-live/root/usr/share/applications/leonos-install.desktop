@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=LeonOS installieren
+Comment=LeonOS auf diesem PC einrichten
+Exec=sudo -E calamares
+Icon=leonos
+Categories=System;
+StartupNotify=true
