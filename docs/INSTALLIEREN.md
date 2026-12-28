@@ -16,7 +16,7 @@
 2. PC vom Stick starten. Das Startmenü öffnet je nach Hersteller F12, F11, F8 oder Esc.
 3. „LeonOS starten oder installieren“ wählen. LeonOS läuft jetzt vom Stick, auf dem PC ist noch nichts verändert.
 4. Alles ausprobieren: WLAN, Ton, Grafik.
-5. „LeonOS installieren“ auf dem Schreibtisch oder im Startmenü öffnen und den Fragen folgen.
+5. „LeonOS installieren“ links in der Zentrale anklicken und den Fragen folgen.
    - **Neben Windows:** „Parallel dazu installieren“. Vorher in Windows den Schnellstart und BitLocker ausschalten.
    - **Nur LeonOS:** „Festplatte löschen“.
    - **Laptop:** Verschlüsselung einschalten.
@@ -25,7 +25,7 @@
 
 - NVIDIA-Grafik: `leon drivers`, dann neu starten.
 - Updates: `leon update`
-- Claude Code: Reiter „CLAUDE CODE“ öffnen und mit deinem Konto anmelden.
+- Claude Code: Reiter „Claude Code“ öffnen (`Strg+Alt+5`) und mit deinem Konto anmelden.
 
 ## Wenn etwas nicht klappt
 
