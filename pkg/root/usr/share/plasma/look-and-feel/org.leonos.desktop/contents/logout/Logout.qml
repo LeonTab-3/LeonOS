@@ -5,7 +5,7 @@ import org.kde.plasma.private.sessions
 import "countdown.js" as Countdown
 import "file:///usr/share/sddm/themes/leonos"
 
-// Beenden: dieselbe Kante und dieselben Teile wie Anmeldung und Sperrbildschirm.
+// Beenden: dieselbe Mitte und dieselben Teile wie Anmeldung und Sperrbildschirm.
 // sdtype, maysd, canLogout, spdMethods, softwareUpdatePending und rebootTo… stellt ksmserver-logout-greeter bereit.
 Item {
     id: root
@@ -26,7 +26,7 @@ Item {
     readonly property int suspendToDisk: 4
 
     readonly property bool german: Qt.locale().name.startsWith("de")
-    readonly property real edge: Math.max(48, width * 0.08)
+    readonly property real edge: Math.max(24, height * 0.035)
     readonly property bool everything: sdtype === ShutdownType.ShutdownTypeDefault
     property int remaining: 30
     // Wo die Maus beim Öffnen liegt, sagt nichts. Erst eine Bewegung wählt etwas aus.
@@ -75,15 +75,7 @@ Item {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: tokens.background }
-            GradientStop { position: 0.45; color: Qt.alpha(tokens.background, 0.985) }
-            GradientStop { position: 1; color: Qt.alpha(tokens.background, 0.8) }
-        }
-    }
+    Rectangle { anchors.fill: parent; color: Qt.alpha(tokens.background, 0.86) }
     MouseArea { anchors.fill: parent; onClicked: root.cancelRequested() }
     HoverHandler {
         property var start: null
@@ -102,27 +94,26 @@ Item {
 
     Mark {
         visible: root.height >= 480
-        x: root.edge - 3 * unit
-        y: root.height * 0.08
-        width: 48
-        letter: tokens.text
-        cursor: tokens.accent
+        x: root.edge
+        y: root.edge
+        width: 40
     }
 
     Column {
-        x: root.edge
-        y: Math.max(root.height >= 480 ? root.height * 0.08 + 64 : 16, Math.min(root.height * 0.24, root.height - height - 24))
-        width: Math.min(560, root.width - 2 * root.edge)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.max(16, (root.height - height) / 2)
+        width: Math.min(480, root.width - 2 * root.edge)
         spacing: 18
 
         Text {
-            x: -3
+            anchors.horizontalCenter: parent.horizontalCenter
             text: root.say("Beenden", "Leave")
             color: tokens.text
-            font { family: tokens.family; pixelSize: Math.min(64, root.height * 0.08); weight: Font.Light }
+            font { family: tokens.family; pixelSize: Math.min(48, root.height * 0.07); weight: Font.DemiBold }
         }
         Text {
             width: parent.width
+            horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
             color: tokens.muted
@@ -144,6 +135,7 @@ Item {
             Text {
                 required property var modelData
                 width: parent.width
+                horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 textFormat: Text.PlainText
                 text: modelData.text
@@ -153,18 +145,18 @@ Item {
         }
 
         Column {
-            x: -14
-            spacing: 2
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: root.height >= 620 ? 10 : 4
             Repeater {
                 id: list
                 model: root.actions
                 Choice {
                     required property int index
                     required property var modelData
-                    prominent: true
+                    filled: true
                     text: modelData.text
                     // Alle Flächen gleich breit, damit man nicht genau auf das Wort zielen muss
-                    width: Math.min(400, root.width - 2 * root.edge)
+                    width: Math.min(320, root.width - 2 * root.edge)
                     onClicked: modelData.run()
                     function follow() {
                         if (hovered && root.pointerMoved) {

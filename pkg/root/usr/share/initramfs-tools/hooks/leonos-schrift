@@ -3,5 +3,5 @@
 set -e
 [ "$1" = prereqs ] && { echo plymouth; exit 0; }
 . /usr/share/initramfs-tools/hook-functions
-font=/usr/share/fonts/truetype/ibm-plex/IBMPlexMono-Regular.ttf
+font=/usr/share/fonts/truetype/manrope/Manrope-Medium.ttf
 [ ! -e "$font" ] || copy_file font "$font"

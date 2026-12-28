@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Beschriftete Schaltfläche, wahlweise mit Auswahlliste
+// Beschriftete Glaskapsel, wahlweise mit Auswahlliste
 T.AbstractButton {
     id: choice
 
@@ -11,13 +11,15 @@ T.AbstractButton {
     property int current: -1
     // Der Kontoname steht größer und heller als die Nebensachen am unteren Rand.
     property bool prominent: false
+    // Ständig sichtbare Fläche statt erst unter der Maus
+    property bool filled: false
     signal chosen(int index)
 
     Tokens { id: tokens }
 
     // Lange Namen werden gekürzt, statt den Nachbarn zu überdecken.
     property real widest: 400
-    implicitWidth: Math.min(widest, label.implicitWidth + (arrow.visible ? 18 : 14))
+    implicitWidth: Math.min(widest, label.implicitWidth + 2)
     implicitHeight: 44
     Accessible.role: Accessible.Button
     Accessible.name: purpose.length > 0 ? purpose + ": " + text : text
@@ -26,38 +28,44 @@ T.AbstractButton {
     onClicked: if (options.length > 0) list.open()
 
     background: Rectangle {
-        color: choice.down ? tokens.line : choice.hovered || choice.activeFocus ? tokens.raised : "transparent"
-        border.width: choice.activeFocus ? 2 : 0
-        border.color: tokens.text
+        radius: height / 2
+        color: choice.down ? Qt.alpha(tokens.accent, 0.35) : choice.hovered || choice.activeFocus ? tokens.glassBright : choice.filled ? tokens.glass : "transparent"
+        border.width: choice.activeFocus ? 2 : choice.filled || choice.hovered ? 1 : 0
+        border.color: choice.activeFocus ? tokens.accent : tokens.edge
         Behavior on color { ColorAnimation { duration: tokens.fast } }
     }
     contentItem: Text {
         id: label
-        leftPadding: 14
-        rightPadding: arrow.visible ? 32 : 0
+        leftPadding: 18
+        rightPadding: arrow.visible ? 38 : 18
+        horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
         text: choice.text
-        color: choice.prominent || choice.hovered || choice.activeFocus ? tokens.text : tokens.muted
-        font { family: tokens.family; pixelSize: choice.prominent ? 22 : 15 }
+        color: choice.prominent || choice.filled || choice.hovered || choice.activeFocus ? tokens.text : tokens.muted
+        font { family: tokens.family; pixelSize: choice.prominent ? 20 : 15; weight: choice.prominent ? Font.DemiBold : Font.Medium }
         verticalAlignment: Text.AlignVCenter
         Behavior on color { ColorAnimation { duration: tokens.fast } }
     }
 
-    // Pfeil aus Quadraten, nur wenn es etwas auszuwählen gibt
+    // Pfeil, nur wenn es etwas auszuwählen gibt
     Item {
         id: arrow
         visible: choice.options.length > 1
-        anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter; verticalCenterOffset: 1 }
-        width: 10
+        anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+        width: 11
         height: 6
         Repeater {
-            model: [[0, 0], [1, 1], [2, 2], [3, 1], [4, 0]]
+            model: [45, -45]
             Rectangle {
-                required property var modelData
-                x: modelData[0] * 2
-                y: modelData[1] * 2
-                width: 2
-                height: 2
+                required property int index
+                required property int modelData
+                x: index * 4
+                y: 2
+                width: 7
+                height: 1.8
+                radius: 1
+                rotation: modelData
+                antialiasing: true
                 color: label.color
             }
         }
@@ -65,14 +73,15 @@ T.AbstractButton {
 
     T.Popup {
         id: list
-        y: -height - 4
+        x: (choice.width - width) / 2
+        y: -height - 8
         width: Math.max(220, choice.width)
-        height: entries.contentHeight + 2
-        padding: 1
+        height: entries.contentHeight + 12
+        padding: 6
         focus: true
         onOpened: entries.currentIndex = choice.current
 
-        background: Rectangle { color: tokens.raised; border.color: tokens.line }
+        background: Rectangle { radius: 18; color: tokens.raised; border.color: tokens.edge }
         contentItem: ListView {
             id: entries
             model: choice.options
@@ -95,9 +104,10 @@ T.AbstractButton {
                     list.close();
                 }
                 background: Rectangle {
-                    color: entry.highlighted || entry.hovered ? tokens.line : "transparent"
+                    radius: 12
+                    color: entry.highlighted || entry.hovered ? tokens.glass : "transparent"
                     border.width: entry.highlighted ? 2 : 0
-                    border.color: tokens.text
+                    border.color: tokens.accent
                 }
                 contentItem: Text {
                     leftPadding: 14

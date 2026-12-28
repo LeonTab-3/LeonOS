@@ -4,11 +4,11 @@ SingleClick=false
 
 [General]
 ColorScheme=LeonOS
-font=IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-menuFont=IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-toolBarFont=IBM Plex Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
-smallestReadableFont=IBM Plex Sans,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Manrope,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Manrope,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Manrope,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Manrope,8,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
 fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [WM]
-activeFont=IBM Plex Mono,10,-1,5,500,0,0,0,0,0,0,0,0,0,0,1
+activeFont=Manrope,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1

@@ -1,6 +1,6 @@
 import QtQuick
 
-// Große Uhr mit Datum. Auf niedrigen Bildschirmen wird sie kleiner.
+// Große Uhr mit Datum, mittig. Auf niedrigen Bildschirmen wird sie kleiner.
 Column {
     id: clock
 
@@ -11,15 +11,16 @@ Column {
 
     Text {
         id: time
-        x: -5
+        anchors.horizontalCenter: parent.horizontalCenter
         color: tokens.text
-        font { family: tokens.family; pixelSize: Math.min(128, clock.room * 0.13); weight: Font.Light; features: { "tnum": 1 } }
+        font { family: tokens.family; pixelSize: Math.min(128, clock.room * 0.13); weight: Font.DemiBold; features: { "tnum": 1 } }
         lineHeight: 0.95
     }
     Text {
         id: date
-        color: tokens.muted
-        font { family: tokens.family; pixelSize: 20 }
+        anchors.horizontalCenter: parent.horizontalCenter
+        color: tokens.text
+        font { family: tokens.family; pixelSize: 21; weight: Font.Medium }
     }
     Timer {
         interval: 1000

@@ -31,30 +31,33 @@ Rectangle {
                 readonly property bool current: index === ViewManager.currentStepIndex
                 readonly property bool done: index < ViewManager.currentStepIndex
 
-                width: parent.width
+                x: 12
+                width: parent.width - 24
                 height: 42
+                radius: height / 2
                 color: current ? Branding.styleString(Branding.SidebarBackgroundCurrent) : "transparent"
                 Accessible.role: Accessible.ListItem
                 Accessible.name: display + (current ? ", " + qsTr("aktuell") : done ? ", " + qsTr("erledigt") : "")
 
                 Rectangle {
-                    x: 27
+                    x: 15
                     anchors.verticalCenter: parent.verticalCenter
                     width: 8
                     height: 8
-                    color: step.current || step.done ? "#ff2e3e" : "#2a1f21"
+                    radius: 4
+                    color: step.current || step.done ? "#5cc8ff" : "#2a2d35"
                     opacity: step.done ? 0.45 : 1
                 }
                 Text {
-                    anchors { left: parent.left; leftMargin: 50; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 38; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                     text: step.display
                     elide: Text.ElideRight
                     color: Branding.styleString(step.current ? Branding.SidebarTextCurrent : Branding.SidebarText)
-                    font { family: "IBM Plex Mono"; pixelSize: 14; weight: step.current ? Font.DemiBold : Font.Normal }
+                    font { family: "Manrope"; pixelSize: 14; weight: step.current ? Font.DemiBold : Font.Normal }
                 }
             }
         }
     }
 
-    Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: "#2a1f21" }
+    Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: "#2a2d35" }
 }

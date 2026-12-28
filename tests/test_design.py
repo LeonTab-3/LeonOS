@@ -19,12 +19,18 @@ THEMES = {
     "splash": SYSTEM / "usr/share/plasma/look-and-feel/org.leonos.desktop/contents/splash",
     "calamares": LIVE / "etc/calamares/branding/leonos",
 }
-TOKENS = {
-    value.lower()
-    for name, entry in vars(farben).items()
-    if name.isupper()
-    for value in ((entry,) if isinstance(entry, str) else entry)
-}
+
+
+def colors_in(entry):
+    """Alle Farben eines Werts, auch die aus Farbwelten und Listen."""
+    if isinstance(entry, str):
+        return [entry] if entry.startswith("#") else []
+    if isinstance(entry, farben.World):
+        entry = [*vars(entry).values(), entry.surface, entry.line]
+    return [color for item in entry for color in colors_in(item)]
+
+
+TOKENS = {color.lower() for name, entry in vars(farben).items() if name.isupper() for color in colors_in(entry)}
 CONTRAST_FOR_TEXT = 4.5
 
 
@@ -63,11 +69,19 @@ def test_text_on_the_accent_is_readable():
     assert contrast(farben.BACKGROUND, farben.ACCENT) >= CONTRAST_FOR_TEXT
 
 
+@pytest.mark.parametrize("world", farben.WORLDS, ids=lambda world: world.name)
+def test_every_world_is_readable(world):
+    for background in (world.background, world.raised, world.surface):
+        assert contrast(world.text, background) >= CONTRAST_FOR_TEXT
+        assert contrast(world.muted, background) >= CONTRAST_FOR_TEXT
+    assert contrast(world.text, world.selection) >= CONTRAST_FOR_TEXT
+
+
 def test_plasma_scheme_has_every_color_group():
     parser = scheme(farben.plasma_scheme())
     for group in ("Window", "View", "Button", "Header", "Complementary", "Tooltip", "Selection"):
         assert parser[f"Colors:{group}"]["BackgroundNormal"]
-    assert parser["Colors:Selection"]["ForegroundNormal"] == farben.kde(farben.BACKGROUND)
+    assert parser["Colors:Selection"]["ForegroundNormal"] == farben.kde(farben.TEXT)
 
 
 def test_plasma_defaults_repeat_the_scheme():
@@ -94,8 +108,8 @@ def test_grub_menu_names_only_generated_fonts():
     theme = (THEMES["grub"] / "theme.txt").read_text()
     assert set(re.findall(r'font[:=]? ?=? ?"([^"]+)"', theme)) == {
         "JetBrains Mono Regular 16",
-        "IBM Plex Mono Regular 16",
-        "IBM Plex Mono Regular 20",
+        "LeonOS Text Regular 16",
+        "LeonOS Text Regular 20",
         "LeonOS Auswahl Regular 20",
     }
     assert "terminal-box" not in theme, "ein leerer Wert verwirft das ganze Menü"
@@ -129,3 +143,29 @@ def test_screen_shares_its_parts_with_the_login(screen):
     shared = re.search(r'^import "file://(/[^"]+)"$', source, re.MULTILINE)
     assert shared and (SYSTEM / shared[1].lstrip("/")).samefile(THEMES["sddm"])
     assert not re.search(r"#[0-9a-fA-F]{6}\b", source), "Farben gehören in Tokens.qml"
+
+
+def test_session_defaults_name_things_the_package_ships(tmp_path):
+    """Ein Name ohne Gegenstück fiele erst auf dem fertigen System auf, als graues Symbol oder Breeze."""
+    import leiste
+    import programme
+    import symbole
+
+    leiste.write(tmp_path / "desktoptheme")
+    programme.write(tmp_path / "Kvantum")
+    symbole.write(tmp_path / "icons")
+    defaults = (SYSTEM / "usr/share/plasma/look-and-feel/org.leonos.desktop/contents/defaults").read_text()
+    assert "widgetStyle=kvantum" in defaults and "library=org.leonos.rahmen" in defaults
+    assert (SYSTEM / "etc/xdg/Kvantum/kvantum.kvconfig").read_text() == "[General]\ntheme=LeonOS\n"
+    assert (tmp_path / "Kvantum/LeonOS/LeonOS.kvconfig").is_file()
+    assert (tmp_path / "desktoptheme/LeonOS/metadata.json").is_file()
+    for entry in (SYSTEM / "usr/share/applications").glob("leonos-*.desktop"):
+        icon = re.search(r"^Icon=(leonos\S*)$", entry.read_text(), re.MULTILINE)
+        assert not icon or (tmp_path / "icons/apps/scalable" / f"{icon[1]}.svg").exists()
+
+
+def test_package_installs_what_the_screens_load():
+    package = (ROOT / "scripts/20-package.sh").read_text()
+    for path in ("leonos/zeichen/buchstabe.svg", "leonos/zeichen/blase.svg", "leonos/weich.jpg", "org.leonos.rahmen.so",
+                 "org.kde.desktop.so", "wallpapers/"):
+        assert path in package, path

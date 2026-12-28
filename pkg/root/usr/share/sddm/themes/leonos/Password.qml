@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Passwortfeld mit Pfeilknopf. Während der Prüfung ist es gesperrt.
+// Passwortfeld mit runder Pfeilblase. Während der Prüfung ist es gesperrt.
 Field {
     id: field
 
@@ -16,7 +16,7 @@ Field {
 
     T.AbstractButton {
         id: enter
-        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom; margins: 6 }
         width: height
         activeFocusOnTab: true
         Accessible.name: field.action
@@ -24,26 +24,31 @@ Field {
         Keys.onReturnPressed: field.accepted()
         Keys.onEnterPressed: field.accepted()
         background: Rectangle {
+            radius: height / 2
             color: enter.down || enter.hovered || enter.activeFocus ? tokens.text : tokens.accent
             Behavior on color { ColorAnimation { duration: tokens.fast } }
-            // Fokus: dunkle Linie im hellen Feld
+            // Fokus: dunkler Ring im hellen Knopf
             Rectangle {
-                anchors { fill: parent; margins: 4 }
+                anchors { fill: parent; margins: 3 }
                 visible: enter.activeFocus
+                radius: height / 2
                 color: "transparent"
                 border { width: 2; color: tokens.background }
             }
         }
-        // Pfeil aus Quadraten, beim Prüfen blinkt er wie ein Cursor
+        // Pfeil aus drei runden Strichen, beim Prüfen atmet er
         contentItem: Item {
             Repeater {
-                model: [[0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [4, 1], [5, 2], [4, 5], [5, 4]]
+                model: [[-7, 0, 14, 0], [0, -3.2, 9, 45], [0, 3.2, 9, -45]]
                 Rectangle {
                     required property var modelData
-                    x: enter.width / 2 + (modelData[0] - 3.5) * 3
-                    y: enter.height / 2 + (modelData[1] - 3.5) * 3
-                    width: 3
-                    height: 3
+                    x: enter.width / 2 + modelData[0]
+                    y: enter.height / 2 + modelData[1] - height / 2
+                    width: modelData[2]
+                    height: 2.4
+                    radius: height / 2
+                    rotation: modelData[3]
+                    antialiasing: true
                     color: tokens.background
                 }
             }

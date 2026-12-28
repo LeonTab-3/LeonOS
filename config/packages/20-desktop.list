@@ -52,7 +52,9 @@ kdegraphics-thumbnailers
 # Schriften
 fonts-noto-core
 fonts-noto-color-emoji
-fonts-ibm-plex
+fonts-manrope
+qt6-style-kvantum
+qt6-svg-plugins
 fonts-jetbrains-mono
 fonts-liberation
 hunspell-de-de

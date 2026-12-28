@@ -10,7 +10,7 @@ Bei privaten Repos zählt die Laufzeit gegen das monatliche Freikontingent.
 Gebraucht werden Ubuntu ab 24.04, Root-Rechte und 40 GB Platz.
 
 ```sh
-sudo apt install mmdebstrap squashfs-tools xorriso ubuntu-keyring grub-common mtools dosfstools librsvg2-bin
+sudo apt install mmdebstrap squashfs-tools xorriso ubuntu-keyring grub-common mtools dosfstools librsvg2-bin imagemagick
 sudo ./build.sh all
 ```
 

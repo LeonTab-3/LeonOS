@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 
-// Eingabefeld. Verdeckte Zeichen erscheinen als Quadrate.
+// Eingabefeld als Glaskapsel. Verdeckte Zeichen erscheinen als Punkte.
 T.TextField {
     id: field
 
@@ -10,19 +10,21 @@ T.TextField {
     Tokens { id: tokens }
 
     implicitHeight: 52
-    leftPadding: 16
-    rightPadding: echoMode === TextInput.Password ? height + 12 : 16
+    leftPadding: 22
+    rightPadding: echoMode === TextInput.Password ? height + 10 : 22
     color: tokens.text
     selectionColor: tokens.accent
     selectedTextColor: tokens.background
-    passwordCharacter: "\u25A0"
+    clip: true
+    passwordCharacter: "\u25CF"
     font { family: tokens.family; pixelSize: 17; letterSpacing: echoMode === TextInput.Password && text.length > 0 ? 3 : 0 }
     verticalAlignment: TextInput.AlignVCenter
     selectByMouse: true
     Accessible.name: hint
 
     background: Rectangle {
-        color: tokens.raised
+        radius: height / 2
+        color: Qt.alpha(tokens.background, 0.55)
         border.color: field.activeFocus ? tokens.accent : tokens.muted
         border.width: field.activeFocus ? 2 : 1
         Behavior on border.color { ColorAnimation { duration: tokens.fast } }
@@ -30,15 +32,15 @@ T.TextField {
     Text {
         anchors { left: parent.left; leftMargin: field.leftPadding; verticalCenter: parent.verticalCenter }
         visible: field.text.length === 0 && field.preeditText.length === 0
-        // Platz für den breiten Cursor lassen
-        leftPadding: 14
+        leftPadding: 4
         text: field.hint
         color: tokens.muted
         font { family: tokens.family; pixelSize: 17 }
     }
     cursorDelegate: Rectangle {
         id: caret
-        width: 9
+        width: 2
+        radius: 1
         color: tokens.accent
         visible: field.activeFocus
         SequentialAnimation on opacity {

@@ -21,7 +21,7 @@ Item {
     signal suspendToDisk()
 
     readonly property bool german: Qt.locale().name.startsWith("de")
-    readonly property real edge: Math.max(48, width * 0.08)
+    readonly property real edge: Math.max(24, height * 0.035)
     // Zwischen Absenden und Antwort
     property bool busy: false
     // PAM hat gefragt und noch keine Antwort bekommen. Jede Frage bekommt genau eine.
@@ -124,16 +124,8 @@ Item {
         onTriggered: if (!root.busy) password.clear()
     }
 
-    // Das Hintergrundbild zeichnet kscreenlocker_greet. Auf einem hellen Foto bleibt die Schrift so lesbar.
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: tokens.background }
-            GradientStop { position: 0.35; color: Qt.alpha(tokens.background, 0.85) }
-            GradientStop { position: 0.75; color: Qt.alpha(tokens.background, 0.2) }
-        }
-    }
+    // Das Hintergrundbild zeichnet kscreenlocker_greet. Auch auf einem hellen Foto bleibt die Schrift so lesbar.
+    Rectangle { anchors.fill: parent; color: Qt.alpha(tokens.background, 0.62) }
     // Bei mehreren Bildschirmen tippt man dort, wo die Maus ist.
     HoverHandler {
         onHoveredChanged: if (hovered) {
@@ -144,36 +136,42 @@ Item {
 
     Mark {
         visible: root.height >= 480
-        x: root.edge - 3 * unit
-        y: root.height * 0.08
-        width: 48
-        letter: tokens.text
-        cursor: tokens.accent
+        x: root.edge
+        y: root.edge
+        width: 40
     }
 
     Clock {
-        x: root.edge
-        y: Math.min(root.height * 0.24, form.y - height - 16)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.min(root.height * 0.11, form.y - height - 16)
         room: root.height
         german: root.german
     }
 
     Column {
         id: form
-        x: root.edge
-        y: Math.min(root.height * 0.53, footer.y - height - 12)
-        width: Math.min(400, root.width - 2 * root.edge)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.min(root.height * 0.42, footer.y - height - 12)
+        width: Math.min(360, root.width - 2 * root.edge)
         spacing: 14
+
+        Avatar {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.height >= 620 && kscreenlocker_userName.length > 0
+            width: Math.min(120, root.height * 0.12)
+            name: kscreenlocker_userName
+        }
 
         Text {
             width: parent.width
             height: 44
+            horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
             textFormat: Text.PlainText
             color: tokens.text
             text: kscreenlocker_userName
-            font { family: tokens.family; pixelSize: 22 }
+            font { family: tokens.family; pixelSize: 20; weight: Font.DemiBold }
         }
 
         Password {
@@ -202,7 +200,8 @@ Item {
         }
         Choice {
             id: unlock
-            x: -14
+            anchors.horizontalCenter: parent.horizontalCenter
+            filled: true
             visible: root.open
             text: root.say("Entsperren", "Unlock")
             onClicked: Qt.quit()
@@ -211,6 +210,7 @@ Item {
         Text {
             id: notice
             width: parent.width
+            horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             textFormat: Text.PlainText
             color: tokens.alert
@@ -219,12 +219,14 @@ Item {
             Accessible.name: text
         }
         Text {
+            anchors.horizontalCenter: parent.horizontalCenter
             visible: capsLock.locked
             color: tokens.muted
             text: root.say("Die Feststelltaste ist an.", "Caps Lock is on.")
             font { family: tokens.family; pixelSize: 15 }
         }
         Text {
+            anchors.horizontalCenter: parent.horizontalCenter
             visible: !root.open && (authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint)
             color: tokens.muted
             text: root.say("Oder leg den Finger auf den Sensor.", "Or touch the fingerprint reader.")
@@ -234,8 +236,7 @@ Item {
 
     Row {
         id: footer
-        x: root.edge - 14
-        anchors { bottom: parent.bottom; bottomMargin: root.height * 0.06 }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: root.height * 0.045 }
         spacing: 4
 
         Choice {

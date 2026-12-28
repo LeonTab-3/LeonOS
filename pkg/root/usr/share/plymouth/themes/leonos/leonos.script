@@ -1,6 +1,6 @@
-# Startbild: das L steht, der Cursor in seiner Ecke blinkt wie im Terminal.
-Window.SetBackgroundTopColor(0, 0, 0);
-Window.SetBackgroundBottomColor(0, 0, 0);
+# Startbild: das L steht, die Seifenblase darüber schwebt.
+Window.SetBackgroundTopColor(0.020, 0.027, 0.059);
+Window.SetBackgroundBottomColor(0.020, 0.027, 0.059);
 
 center_x = Window.GetX() + Window.GetWidth() / 2;
 center_y = Window.GetY() + Window.GetHeight() / 2;
@@ -12,29 +12,27 @@ fun place(file, x, y) {
   return part;
 }
 letter = place("buchstabe.png", center_x, center_y);
-cursor = place("cursor.png", center_x, center_y);
+bubble = place("blase.png", center_x, center_y);
 
-# Etwa 50 Bilder je Sekunde: eine gute halbe Sekunde an, eine halbe aus, mit weichem Übergang.
+# Etwa 50 Bilder je Sekunde: Die Blase schwebt langsam auf und ab.
 tick = 0;
-level = 1;
+bubble_x = center_x - bubble.image.GetWidth() / 2;
+bubble_y = center_y - bubble.image.GetHeight() / 2;
 fun refresh() {
   tick++;
-  goal = 1;
-  if (tick % 60 >= 34) goal = 0.12;
-  level += (goal - level) * 0.25;
-  cursor.sprite.SetOpacity(level);
+  bubble.sprite.SetPosition(bubble_x, bubble_y - 4 - 4 * Math.Sin(tick / 18), 11);
 }
 Plymouth.SetRefreshFunction(refresh);
 
 message = Sprite();
 fun show_message(text) {
-  image = Image.Text(text, 0.604, 0.561, 0.565, 1, "IBM Plex Mono 13");
+  image = Image.Text(text, 0.604, 0.651, 0.784, 1, "Manrope 13");
   message.SetImage(image);
   message.SetPosition(center_x - image.GetWidth() / 2, center_y + 110, 10);
 }
 Plymouth.SetMessageFunction(show_message);
 
-# Passwort der verschlüsselten Festplatte: für jedes Zeichen ein Quadrat
+# Passwort der verschlüsselten Festplatte: für jedes Zeichen ein Punkt
 dot = Image("punkt.png");
 most = 32;
 # Hier anlegen: Was erst in einer Funktion entsteht, verschwindet mit ihr wieder.
@@ -50,9 +48,9 @@ fun hide_dots(from) {
 fun ask_password(prompt, count) {
   show_message(prompt);
   if (count > most) count = most;
-  left = center_x - (count * 14 - 6) / 2;
+  left = center_x - (count * 18 - 8) / 2;
   for (index = 0; index < count; index++) {
-    dots[index].SetPosition(left + index * 14, center_y + 156, 10);
+    dots[index].SetPosition(left + index * 18, center_y + 156, 10);
     dots[index].SetOpacity(1);
   }
   hide_dots(count);

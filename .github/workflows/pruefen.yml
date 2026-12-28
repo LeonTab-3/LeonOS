@@ -29,7 +29,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - run: apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build qt6-base-dev qt6-base-private-dev libqtermwidget6-2-dev libutf8proc-dev liblayershellqtinterface-dev fonts-jetbrains-mono fonts-ibm-plex
+      - run: apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build qt6-base-dev qt6-base-private-dev libqtermwidget6-2-dev libutf8proc-dev liblayershellqtinterface-dev fonts-jetbrains-mono fonts-manrope libkdecorations3-dev libkf6coreaddons-dev libkirigami-dev
       - run: cmake -S zentrale -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build
       - run: ctest --test-dir build --output-on-failure
+      - run: cmake -S rahmen -B build-rahmen -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-rahmen
+      - run: ctest --test-dir build-rahmen --output-on-failure

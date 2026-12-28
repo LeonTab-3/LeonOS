@@ -1,6 +1,6 @@
 import QtQuick
 
-// Anmeldung: links in der dunklen Hälfte des Hintergrunds, an derselben Kante wie das Startmenü.
+// Anmeldung: oben die Uhr, in der Mitte Konto und Passwort, unten die Nebensachen.
 Item {
     id: root
 
@@ -8,7 +8,7 @@ Item {
     height: 1080
 
     readonly property bool german: Qt.locale().name.startsWith("de")
-    readonly property real edge: Math.max(48, width * 0.08)
+    readonly property real edge: Math.max(24, height * 0.035)
     property int session: sessionModel.lastIndex
     property string user: userModel.lastUser
     property bool busy: false
@@ -78,7 +78,6 @@ Item {
         anchors.fill: parent
         source: config.background
         fillMode: Image.PreserveAspectCrop
-        horizontalAlignment: Image.AlignRight
         sourceSize.width: root.width
         asynchronous: true
         opacity: status === Image.Ready ? 1 : 0
@@ -87,34 +86,40 @@ Item {
 
     Mark {
         visible: root.height >= 480
-        x: root.edge - 3 * unit
-        y: root.height * 0.08
-        width: 48
-        letter: tokens.text
-        cursor: tokens.accent
+        x: root.edge
+        y: root.edge
+        width: 40
     }
 
     Clock {
-        x: root.edge
-        y: Math.min(root.height * 0.24, form.y - height - 16)
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.min(root.height * 0.11, form.y - height - 16)
         room: root.height
         german: root.german
     }
 
     Column {
         id: form
-        x: root.edge
+        readonly property string title: users.objectAt(root.userIndex)?.title ?? ""
+        anchors.horizontalCenter: parent.horizontalCenter
         // Auf niedrigen Bildschirmen rückt das Formular hoch, bevor es auf die untere Zeile stößt.
-        y: Math.min(root.height * 0.53, footer.y - height - 12)
-        width: Math.min(400, root.width - 2 * root.edge)
+        y: Math.min(root.height * 0.42, footer.y - height - 12)
+        width: Math.min(360, root.width - 2 * root.edge)
         spacing: 14
 
+        Avatar {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.height >= 620 && form.title.length > 0
+            width: Math.min(120, root.height * 0.12)
+            name: form.title
+        }
+
         Choice {
-            x: -14
+            anchors.horizontalCenter: parent.horizontalCenter
             prominent: true
             purpose: root.say("Konto", "Account")
             visible: root.userIndex >= 0
-            text: users.objectAt(root.userIndex)?.title ?? ""
+            text: form.title
             options: users.count > 1 ? root.titles(users) : []
             current: root.userIndex
             onChosen: index => {
@@ -144,6 +149,7 @@ Item {
         Text {
             id: notice
             width: parent.width
+            horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.WordWrap
             color: tokens.alert
             font { family: tokens.family; pixelSize: 15 }
@@ -151,6 +157,7 @@ Item {
             Accessible.name: text
         }
         Text {
+            anchors.horizontalCenter: parent.horizontalCenter
             visible: keyboard.capsLock
             color: tokens.muted
             text: root.say("Die Feststelltaste ist an.", "Caps Lock is on.")
@@ -160,8 +167,7 @@ Item {
 
     Row {
         id: footer
-        x: root.edge - 14
-        anchors { bottom: parent.bottom; bottomMargin: root.height * 0.06 }
+        anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: root.height * 0.045 }
         spacing: 4
 
         Choice {
