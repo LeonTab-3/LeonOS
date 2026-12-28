@@ -1,8 +1,9 @@
-<p align="center"><img src="assets/logo.svg" width="96" alt="Logo von LeonOS: ein L mit Cursor"></p>
+<p align="center"><img src="assets/logo.svg" width="96" alt="Logo von LeonOS: ein L mit Seifenblase"></p>
 
 # LeonOS
 
-Ein Betriebssystem für PCs mit einer Kommandozentrale statt eines gewöhnlichen Schreibtischs.
+Ein Betriebssystem für PCs mit einer Kommandozentrale statt eines gewöhnlichen Schreibtischs,
+in rundem Glas mit Seifenblasen.
 Windows- und Linux-Programme starten per Doppelklick, Claude Code ist eingebaut.
 
 ![Die Kommandozentrale von LeonOS](docs/bilder/zentrale.png)
@@ -14,10 +15,18 @@ Windows- und Linux-Programme starten per Doppelklick, Claude Code ist eingebaut.
 Die Zentrale liegt hinter allen Fenstern. Normale Programme öffnen sich darüber.
 
 - **Fünf Terminals:** Linux (bash), Windows CMD, PowerShell, zsh wie auf dem Mac und Claude Code. Umschalten mit `Strg+Alt+1` bis `5`.
-- **Messwerte live:** Prozessor je Kern, Speicher, Netz und Prozesse als Punktbild. Mit der Maus darüber erscheint der genaue Wert.
+- **Messwerte live:** Prozessor je Kern, Speicher als Blasen, die sich füllen, Netz und Prozesse. Mit der Maus darüber erscheint der genaue Wert.
 - **Dateien hineinziehen:** LeonOS erkennt am Inhalt, was es ist, und startet oder installiert es.
-- **Vier Farbwelten:** Blut, Eis, Phosphor und Mono, umschaltbar oben rechts.
+- **Vier Farbwelten:** Aurora, Blut, Phosphor und Mono, umschaltbar oben rechts.
 - **Ganz ohne Maus:** `Strg+Alt+0` springt in die Startspalte, Pfeiltasten wählen, `Esc` führt zurück ins Terminal.
+
+## Alles aus einem Guss
+
+Fenster, Programme, Symbole, Leiste, Startmenü, Anmeldung, Sperre und Installation tragen dasselbe Design.
+
+![Dateiverwaltung im Fensterrahmen von LeonOS](docs/bilder/fenster.png)
+
+![Sperrbildschirm](docs/bilder/sperre.png)
 
 ## Was läuft
 

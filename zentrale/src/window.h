@@ -48,6 +48,7 @@ private:
     bool isCovered() const;
     void refreshDetails();
     void addShortcuts();
+    static void styleToolTips();
     void refreshProcessor();
     void refreshNetwork();
 

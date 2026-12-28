@@ -4,61 +4,62 @@ Vom Startmenü bis zum Terminal sieht alles aus wie ein Programm. Diese Regeln h
 
 ## Idee
 
-Schwarz, Blutrot und Terminalschrift, angelehnt an Systeme wie BlackArch, aber mit eigenem Motiv:
-ein Wurfstern, dessen Klingen in Ringen nach außen laufen. Er steht im Hintergrund und schlägt als
-Puls in der Zentrale, unter Last schneller.
-
-Alles besteht aus kleinen Quadraten im selben Raster: das Zeichen, der Hintergrund, die Messwerte,
-die Pfeile und die Punkte im Passwortfeld. Der rote Block im Zeichen ist ein Cursor. Er blinkt beim
-Start, im Ladebild und in jedem Eingabefeld.
+Dunkles Glas, runde Formen und Seifenblasen. Flächen schweben über einem weichen Hintergrund, Ränder
+schillern wie die Haut einer Blase. Das Zeichen ist ein rundes L mit einer Blase darüber. Beim Start
+und im Ladebild schwebt sie, in der Zentrale füllen sich Blasen mit den Messwerten.
 
 ## Farben
 
-Die Farben stehen einmal in [`assets/farben.py`](../assets/farben.py).
+Die Farben stehen einmal in [`assets/farben.py`](../assets/farben.py). Es gibt vier Farbwelten:
+Aurora, Blut, Phosphor und Mono. Anmeldung, Startmenü, Startbild und Installer tragen immer Aurora.
 
-| Name | Wert | Wofür |
+| Name (Aurora) | Wert | Wofür |
 |---|---|---|
-| `BACKGROUND` | `#000000` | Grund aller Flächen |
-| `RAISED` | `#120b0c` | Felder, Knöpfe, gewählte Zeilen |
-| `LINE` | `#2a1f21` | Haarlinien |
-| `TEXT` | `#ece7e7` | Text |
-| `MUTED` | `#9a8f90` | Nebensachen |
-| `ACCENT` | `#ff2e3e` | Fokus, Auswahl und die eine wichtigste Aktion |
-| `ALERT` | `#ffb020` | nur Warnungen und Fehler, bernsteinfarben, damit sie sich vom Rot abheben |
+| `BACKGROUND` | `#05070f` | Grund |
+| `RAISED` | `#111830` | Felder, Knöpfe, Hinweise |
+| `TEXT` | `#eef2ff` | Text |
+| `MUTED` | `#9aa6c8` | Nebensachen |
+| `ACCENT` | `#5cc8ff` | Fokus und die eine wichtigste Aktion |
+| `SELECTION` | `#2d6cae` | gewählte Zeilen |
+| `ALERT` | `#ffb454` | nur Warnungen und Fehler |
+| `RAMP` | `#5cc8ff` `#a58bff` `#ff7ab8` | schillernder Verlauf auf Rändern und Füllungen |
 
-Text hat überall mindestens den Kontrast 4,5 : 1.
+Text hat in jeder Farbwelt mindestens den Kontrast 4,5 : 1.
 
 ## Schrift
 
-IBM Plex Mono für alles, was zu LeonOS selbst gehört, JetBrains Mono im Terminal. In Programmen und
-in den Formularen des Installers steht IBM Plex Sans, weil sich längere Texte damit besser lesen. Große Zahlen und Überschriften
-sind leicht, nur gewählte Einträge sind halbfett.
+Manrope überall, JetBrains Mono im Terminal. Große Zahlen sind leicht, gewählte Einträge halbfett.
 
 ## Form und Bewegung
 
-- Ecken sind eckig, Flächen trennt eine Haarlinie. Es gibt keine Schatten und keine Karten in Karten.
-- Tiefe entsteht nur durch die nächsthellere Fläche.
+- Knöpfe und Eingabefelder sind Kapseln, Flächen haben weite runde Ecken, Symbole sind runde Glasfliesen.
+- Glas ist leicht durchsichtig und hat eine helle Kante. Text steht nie auf dem unruhigen Bild allein.
+- Die Leiste schwebt mittig am unteren Rand.
 - Der Fokus ist immer sichtbar, Bedienelemente sind mindestens 40 Punkte hoch.
-- Kleine Rückmeldungen dauern 120 ms, Wechsel 180 ms, der Start 520 ms.
+- Rückmeldungen dauern 140 ms, Wechsel 260 ms, größere Übergänge 620 ms.
 
 ## Wo was liegt
 
-| Oberfläche | Ordner |
+| Oberfläche | Ordner oder Datei |
 |---|---|
 | Startmenü | `pkg/root/boot/grub/themes/leonos` |
 | Startbild | `pkg/root/usr/share/plymouth/themes/leonos` |
 | Anmeldung | `pkg/root/usr/share/sddm/themes/leonos` |
 | Sperrbildschirm | `pkg/root/usr/share/plasma/shells/org.leonos.sperre`, nutzt Uhr, Feld und Farben der Anmeldung |
-| Beenden | `pkg/root/usr/share/plasma/look-and-feel/org.leonos.desktop/contents/logout`, nutzt Knöpfe und Farben der Anmeldung |
-| Ladebild und Leiste | `pkg/root/usr/share/plasma/look-and-feel/org.leonos.desktop` |
-| Zentrale | `zentrale/src/theme.cpp` |
+| Beenden und Ladebild | `pkg/root/usr/share/plasma/look-and-feel/org.leonos.desktop/contents` |
+| Fensterrahmen, runde Ecken in QML-Programmen | `rahmen/` |
+| Programmstil (Kvantum) | `assets/programme.py` |
+| Leiste und Startmenü von Plasma | `assets/leiste.py` |
+| Symbole | `assets/symbole.py` |
+| Zentrale | `zentrale/src` |
 | Installer | `pkg-live/root/etc/calamares/branding/leonos` |
 
-`tests/test_design.py` schlägt an, sobald eine Oberfläche eine fremde Farbe benutzt.
+Die erzeugten Dateien entstehen beim Paketbau in `scripts/20-package.sh`. `tests/test_design.py`
+schlägt an, sobald eine Oberfläche eine fremde Farbe benutzt.
 
 ## Bedienbar für alle
 
-- **Tastatur:** Jede Schaltfläche ist erreichbar und zeigt einen Rahmen, auf hellen Flächen einen dunklen.
+- **Tastatur:** Jede Schaltfläche ist erreichbar und zeigt einen Rahmen.
   Listen folgen den Pfeiltasten. `Strg+Alt+0` führt aus dem Terminal in die Startspalte.
 - **Vorleser:** Messwerte, laufende Terminals, die gewählte Farbe und die Schritte des Installers haben Text.
 - **Kleine Bildschirme:** Ab 960 × 540 Punkten passt alles. Unter 1200 Punkten Breite weichen die Messwerte

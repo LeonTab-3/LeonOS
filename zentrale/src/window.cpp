@@ -8,6 +8,7 @@
 #include "terminals.h"
 #include "theme.h"
 
+#include <QApplication>
 #include <QCloseEvent>
 #include <QCursor>
 #include <QDragEnterEvent>
@@ -62,6 +63,7 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
     layout->addWidget(m_header);
     layout->addLayout(columns, 1);
     watchGlass();
+    styleToolTips();
 
     connect(&Theme::instance(), &Theme::aboutToChange, this, [this] {
         if (isVisible() && !motion::reduced()) {
@@ -71,6 +73,7 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
     connect(&Theme::instance(), &Theme::changed, this, [this] {
         m_scene.invalidateBackground();
         m_sceneOutdated = true;
+        styleToolTips();
         update();
     });
 
@@ -78,6 +81,15 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
     connect(timer, &QTimer::timeout, this, &Window::refresh);
     timer->start(refreshInterval);
     refresh();
+}
+
+// Hinweise sind eigene Fenster und hätten sonst eckige Kästen.
+void Window::styleToolTips()
+{
+    const Palette &colors = Theme::instance().palette();
+    qApp->setStyleSheet(QStringLiteral("QToolTip { color: %1; background-color: %2; border: 1px solid %3;"
+                                       " border-radius: 10px; padding: 6px 10px; }")
+                            .arg(colors.text.name(), colors.raised.name(), Theme::instance().line().name()));
 }
 
 void Window::addShortcuts()
