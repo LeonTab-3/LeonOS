@@ -113,8 +113,12 @@ def test_kwin_starts_the_shipped_lock_screen():
     assert json.loads((shell / "metadata.json").read_text())["KPlugin"]["Id"] == package
 
 
-def test_lock_screen_shares_its_parts_with_the_login():
-    source = (SYSTEM / "usr/share/plasma/shells/org.leonos.sperre/contents/lockscreen/LockScreen.qml").read_text()
+@pytest.mark.parametrize("screen", [
+    "shells/org.leonos.sperre/contents/lockscreen/LockScreen.qml",
+    "look-and-feel/org.leonos.desktop/contents/logout/Logout.qml",
+])
+def test_screen_shares_its_parts_with_the_login(screen):
+    source = (SYSTEM / "usr/share/plasma" / screen).read_text()
     shared = re.search(r'^import "file://(/[^"]+)"$', source, re.MULTILINE)
     assert shared and (SYSTEM / shared[1].lstrip("/")).samefile(THEMES["sddm"])
     assert not re.search(r"#[0-9a-fA-F]{6}\b", source), "Farben gehören in Tokens.qml"
