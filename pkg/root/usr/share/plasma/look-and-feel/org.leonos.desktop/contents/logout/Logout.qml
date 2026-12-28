@@ -169,6 +169,7 @@ Item {
                     function follow() {
                         if (hovered && root.pointerMoved) {
                             Countdown.stopAll();
+                            root.Window.window.requestActivate();
                             root.select(index);
                         }
                     }
