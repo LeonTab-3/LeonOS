@@ -3,13 +3,17 @@
 import hashlib
 import os
 import re
+import time
 from pathlib import Path
 
 from leonos.filetypes import Kind, detect
+from leonos.install import install
 
 CANCELLED = 130
 DEB_HELPER = "/usr/lib/leonos/leonos-install-deb"
 MAX_SUGGESTIONS = 8
+# Endet ein Programm so schnell mit einem Fehler, hat es niemand benutzt.
+QUICK_EXIT_SECONDS = 20
 FLATHUB = "/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 
 FEDORA_BOX = "leon-fedora"
@@ -71,6 +75,15 @@ def _confirm_program(path: Path, system) -> bool:
     return True
 
 
+def _start(system, path: Path, command) -> int:
+    """Startet ein Programm und meldet, wenn es gleich wieder abbricht."""
+    begin = time.monotonic()
+    code = system.run(command, cwd=path.parent)
+    if code != 0 and time.monotonic() - begin < QUICK_EXIT_SECONDS:
+        system.error(f"„{_shown(path.name)}“ hat sich gleich wieder beendet (Fehler {code}).")
+    return code
+
+
 def _run_windows(system, path: Path, arguments) -> int:
     if not system.has("wine"):
         system.error("Wine fehlt. Installiere es mit: sudo apt install wine wine32:i386")
@@ -79,7 +92,7 @@ def _run_windows(system, path: Path, arguments) -> int:
         return CANCELLED
     booster = ["gamemoderun"] if system.has("gamemoderun") else []
     # Ubuntus Wine 10 stürzt beim Start ab, wenn TMPDIR gesetzt ist.
-    return system.run([*booster, "env", "-u", "TMPDIR", "wine", *arguments], cwd=path.parent)
+    return _start(system, path, [*booster, "env", "-u", "TMPDIR", "wine", *arguments])
 
 
 def open_exe(path: Path, system) -> int:
@@ -90,15 +103,6 @@ def open_msi(path: Path, system) -> int:
     return _run_windows(system, path, ["msiexec", "/i", str(path)])
 
 
-def _install(system, path: Path, command) -> int:
-    code = system.run(command)
-    if code == 0:
-        system.info(f"„{_shown(path.name)}“ ist installiert.")
-    else:
-        system.error(f"„{_shown(path.name)}“ konnte nicht installiert werden (Fehler {code}).")
-    return code
-
-
 def open_deb(path: Path, system) -> int:
     question = (
         f"„{_shown(path.name)}“ wird im ganzen System installiert und bekommt dabei volle Rechte.\n"
@@ -106,7 +110,7 @@ def open_deb(path: Path, system) -> int:
     )
     if not system.confirm(question):
         return CANCELLED
-    return _install(system, path, ["pkexec", DEB_HELPER, str(path)])
+    return install(system, _shown(path.name), ["pkexec", DEB_HELPER, str(path)])
 
 
 def open_rpm(path: Path, system) -> int:
@@ -124,14 +128,22 @@ def open_rpm(path: Path, system) -> int:
         system.error("Der Fedora-Container konnte nicht erstellt werden. Bist du online?")
         return code
     enter = ["distrobox", "enter", FEDORA_BOX, "--", "sh", "-c", RPM_SCRIPT, "sh", str(path)]
-    return _install(system, path, enter)
+    return install(system, _shown(path.name), enter)
 
 
 def open_executable(path: Path, system) -> int:
     if not _confirm_program(path, system):
         return CANCELLED
-    path.chmod(path.stat().st_mode | 0o100)
-    return system.run([str(path)], cwd=path.parent)
+    if not os.access(path, os.X_OK):
+        try:
+            path.chmod(path.stat().st_mode | 0o100)
+        except OSError:
+            system.error(
+                f"„{_shown(path.name)}“ lässt sich von diesem Ort nicht starten. "
+                "Kopiere die Datei in deinen Benutzerordner und öffne sie dort."
+            )
+            return 1
+    return _start(system, path, [str(path)])
 
 
 def _open_flatpak(path: Path, system, flag: str) -> int:
@@ -143,7 +155,7 @@ def _open_flatpak(path: Path, system, flag: str) -> int:
         return CANCELLED
     # Nur für dieses Konto. Laufzeiten kommen aus Flathub, das dort noch fehlen kann.
     system.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB])
-    return _install(system, path, ["flatpak", "install", "--user", "-y", flag, str(path)])
+    return install(system, _shown(path.name), ["flatpak", "install", "--user", "-y", flag, str(path)])
 
 
 def open_flatpakref(path: Path, system) -> int:
@@ -163,8 +175,11 @@ def mac_app_name(path: Path, system) -> str:
     return re.split(r"[-_ ]v?\d|[-_ ](?:mac|osx|darwin|arm64|x64|universal)", path.stem, flags=re.IGNORECASE)[0]
 
 
-def search_flathub(name: str, system) -> dict[str, str]:
+def search_flathub(name: str, system) -> dict[str, str] | None:
+    """Treffer als Kennung und Name. None, wenn die Suche selbst gescheitert ist."""
     listing = system.output(["flatpak", "search", "--columns=name,application", name])
+    if not listing:
+        return None  # Ohne Treffer schreibt flatpak einen Satz, leer bleibt es nur bei Fehlern.
     rows = [line.split("\t") for line in listing.splitlines() if "\t" in line]
     return {row[1].strip(): row[0].strip() for row in rows[:MAX_SUGGESTIONS]}
 
@@ -173,10 +188,14 @@ def open_mac(path: Path, system) -> int:
     name = _shown(mac_app_name(path, system))
     matches = search_flathub(name, system)
     if not matches:
+        found = (
+            "Die Suche im App-Store ist gescheitert. Bist du online?"
+            if matches is None
+            else "Im App-Store von LeonOS gibt es keine passende Version."
+        )
         system.error(
             f"„{name}“ ist eine macOS-App. Solche Apps brauchen Apples Systembibliotheken "
-            "und laufen deshalb nur auf einem Mac.\n\n"
-            "Im App-Store von LeonOS gibt es keine passende Version. "
+            f"und laufen deshalb nur auf einem Mac.\n\n{found} "
             "Schau beim Hersteller nach einer Windows- oder Linux-Version, beide laufen hier."
         )
         return 1
@@ -187,7 +206,7 @@ def open_mac(path: Path, system) -> int:
     )
     if choice is None:
         return CANCELLED
-    return _install(system, path, ["flatpak", "install", "-y", "flathub", choice])
+    return install(system, _shown(path.name), ["flatpak", "install", "-y", "flathub", choice])
 
 
 def open_script(path: Path, system) -> int:
@@ -212,7 +231,7 @@ HANDLERS = {
 
 def open_file(path: Path, system, kind: Kind | None = None) -> int:
     if not path.is_file():
-        system.error(f"Datei nicht gefunden: {path}")
+        system.error(f"Datei nicht gefunden: {_shown(str(path))}")
         return 1
     absolute = path.resolve()
     handler = HANDLERS.get(kind or detect(absolute))

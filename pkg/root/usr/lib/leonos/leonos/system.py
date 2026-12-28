@@ -5,7 +5,10 @@ import subprocess
 import sys
 
 TITLE = "LeonOS"
-COMMAND_NOT_FOUND = 127
+
+
+class CannotStart(Exception):
+    """Ein Programm fehlt oder lässt sich nicht ausführen. Der Text ist für den Nutzer."""
 
 
 class System:
@@ -20,12 +23,10 @@ class System:
     def run(self, command, cwd=None) -> int:
         try:
             return subprocess.run(command, cwd=cwd, check=False).returncode
-        except FileNotFoundError:
-            self.error(f"Das Programm „{command[0]}“ ist nicht installiert.")
-            return COMMAND_NOT_FOUND
+        except FileNotFoundError as problem:
+            raise CannotStart(f"Das Programm „{command[0]}“ ist nicht installiert.") from problem
         except OSError as problem:
-            self.error(f"„{command[0]}“ lässt sich nicht starten: {problem.strerror}")
-            return 1
+            raise CannotStart(f"„{command[0]}“ lässt sich nicht starten: {problem.strerror}") from problem
 
     def output(self, command) -> str:
         """Liefert die Ausgabe eines Befehls, leer wenn er scheitert."""

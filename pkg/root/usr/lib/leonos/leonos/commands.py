@@ -2,6 +2,8 @@
 
 import platform
 
+from leonos.install import install
+
 CANCELLED = 130
 
 GAME_APPS = {
@@ -52,7 +54,9 @@ def games(system) -> int:
     choice = system.choose("Was möchtest du installieren?", GAME_APPS)
     if choice is None:
         return CANCELLED
-    return system.run(["flatpak", "install", "-y", "flathub", choice])
+    name = GAME_APPS[choice].split(" (")[0]
+    system.info(f"{name} wird installiert. Das kann einige Minuten dauern.")
+    return install(system, name, ["flatpak", "install", "-y", "flathub", choice])
 
 
 def boost(system) -> int:

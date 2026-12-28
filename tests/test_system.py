@@ -1,7 +1,7 @@
 import subprocess
 
 import pytest
-from leonos.system import COMMAND_NOT_FOUND, System
+from leonos.system import CannotStart, System
 
 
 @pytest.fixture
@@ -25,17 +25,17 @@ def test_run_returns_exit_code(terminal):
     assert terminal.run(["sh", "-c", "exit 4"]) == 4
 
 
-def test_run_reports_missing_program(terminal, capsys):
-    assert terminal.run(["gibt-es-nicht-xyz"]) == COMMAND_NOT_FOUND
-    assert "nicht installiert" in capsys.readouterr().err
+def test_run_names_missing_program(terminal):
+    with pytest.raises(CannotStart, match="gibt-es-nicht-xyz.*nicht installiert"):
+        terminal.run(["gibt-es-nicht-xyz"])
 
 
-def test_run_reports_program_that_cannot_start(terminal, tmp_path, capsys):
+def test_run_names_program_that_cannot_start(terminal, tmp_path):
     broken = tmp_path / "kaputt"
     broken.write_bytes(b"\x7fELF")
     broken.chmod(0o755)
-    assert terminal.run([str(broken)]) == 1
-    assert "nicht starten" in capsys.readouterr().err
+    with pytest.raises(CannotStart, match="nicht starten"):
+        terminal.run([str(broken)])
 
 
 def test_output_is_empty_on_failure(terminal):

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from leonos.commands import BOX_IMAGES, CANCELLED, boost, box, drivers, games, status, update
 from leonos.opener import open_file
-from leonos.system import System
+from leonos.system import CannotStart, System
 
 SIMPLE_COMMANDS = {
     "update": (update, "System und Apps aktualisieren, vorher Sicherungspunkt anlegen"),
@@ -33,9 +33,21 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _reporting(action, system) -> int:
+    """Macht aus Problemen eine Meldung. Hinter einem Klick sieht niemand einen Traceback."""
+    try:
+        return action()
+    except CannotStart as problem:
+        system.error(str(problem))
+    except OSError as problem:
+        place = f" ({problem.filename})" if problem.filename else ""
+        system.error(f"Das hat nicht geklappt: {problem.strerror}{place}")
+    return 1
+
+
 def dispatch(arguments, system) -> int:
     if arguments.command == "open":
-        codes = [open_file(path, system) for path in arguments.files]
+        codes = [_reporting(lambda path=path: open_file(path, system), system) for path in arguments.files]
         return next((code for code in codes if code != 0), 0)
     if arguments.command == "box":
         return box(arguments.name, system)
@@ -49,9 +61,10 @@ def main(argv=None) -> int:
     if arguments.command is None:
         parser.print_help()
         return 0
+    system = System(graphical=arguments.gui)
     try:
-        return dispatch(arguments, System(graphical=arguments.gui))
-    except KeyboardInterrupt:
+        return _reporting(lambda: dispatch(arguments, system), system)
+    except (KeyboardInterrupt, EOFError):
         return CANCELLED
 
 

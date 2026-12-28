@@ -104,7 +104,7 @@ def test_mac_app_with_linux_version_is_offered_from_flathub(file, make_system):
 
 
 def test_mac_app_without_linux_version_is_explained_honestly(file, make_system):
-    system = make_system(outputs={"7z": "Path = Foo.app/Contents/Info.plist\n"})
+    system = make_system(outputs={"7z": "Path = Foo.app/Contents/Info.plist\n", "flatpak": "No matches found\n"})
     assert opener.open_file(file, system, kind=Kind.MAC_DMG) == 1
     assert "macOS" in system.errors[0]
 
@@ -201,3 +201,45 @@ def test_rpm_warns_about_access_to_own_files(file, make_system):
     assert opener.open_file(file, system, kind=Kind.RPM) == opener.CANCELLED
     assert "deine Dateien" in system.questions[0]
     assert "vertraust" in system.questions[0]
+
+
+def test_failed_search_is_not_reported_as_missing_version(file, make_system):
+    system = make_system(outputs={"7z": "Path = Foo.app/Contents/Info.plist\n"})
+    assert opener.open_file(file, system, kind=Kind.MAC_DMG) == 1
+    assert "macOS" in system.errors[0]
+    assert "keine passende" not in system.errors[0]
+    assert "online" in system.errors[0]
+
+
+@pytest.mark.parametrize(
+    ("kind", "program"), [(Kind.WINDOWS_EXE, "env"), (Kind.WINDOWS_MSI, "env"), (Kind.APPIMAGE, None)]
+)
+def test_program_that_dies_at_once_is_reported(file, make_system, kind, program):
+    system = make_system(programs={"wine"}, codes={program or str(file): 127})
+    assert opener.open_file(file, system, kind=kind) == 127
+    assert "127" in system.errors[0]
+
+
+def test_exit_code_after_real_use_is_no_message(file, make_system, monkeypatch):
+    clock = iter([0.0, opener.QUICK_EXIT_SECONDS + 1])
+    monkeypatch.setattr(opener.time, "monotonic", lambda: next(clock))
+    system = make_system(programs={"wine"}, codes={"env": 3})
+    assert opener.open_file(file, system, kind=Kind.WINDOWS_EXE) == 3
+    assert system.errors == []
+
+
+def test_program_on_read_only_media_is_explained(file, make_system, monkeypatch):
+    def read_only(*_arguments, **_options):
+        raise OSError(30, "Read-only file system")
+
+    monkeypatch.setattr(opener.Path, "chmod", read_only)
+    system = make_system()
+    assert opener.open_file(file, system, kind=Kind.APPIMAGE) == 1
+    assert "Benutzerordner" in system.errors[0]
+    assert system.commands == []
+
+
+def test_executable_program_needs_no_write_access(file, make_system, monkeypatch):
+    file.chmod(0o755)
+    monkeypatch.setattr(opener.Path, "chmod", lambda *_arguments: pytest.fail("chmod unnötig"))
+    assert opener.open_file(file, make_system(), kind=Kind.APPIMAGE) == 0

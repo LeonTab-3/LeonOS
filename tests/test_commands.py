@@ -30,6 +30,13 @@ def test_games_installs_chosen_app_from_flathub(make_system):
     system = make_system(choice="com.valvesoftware.Steam")
     assert commands.games(system) == 0
     assert system.commands == [["flatpak", "install", "-y", "flathub", "com.valvesoftware.Steam"]]
+    assert "Steam" in system.messages[-1]
+
+
+def test_failed_game_installation_is_reported(make_system):
+    system = make_system(choice="com.valvesoftware.Steam", codes={"flatpak": 1})
+    assert commands.games(system) == 1
+    assert "Steam" in system.errors[0]
 
 
 def test_games_can_be_cancelled(make_system):

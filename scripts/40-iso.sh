@@ -11,7 +11,7 @@ log "Richte GRUB ein"
 mkdir -p "$ISO/boot/grub/i386-pc" "$ISO/boot/grub/x86_64-efi" "$ISO/boot/grub/fonts" "$ISO/.disk"
 echo "$OS_NAME $OS_VERSION - Release amd64 ($(date -u +%Y%m%d))" > "$ISO/.disk/info"
 sed -e "s/@OS_NAME@/$OS_NAME/g" "$REPO_ROOT/config/grub-live.cfg" > "$ISO/boot/grub/grub.cfg"
-cp -r "$ROOTFS/boot/grub/themes/leonos" "$ISO/boot/grub/leonos"
+cp -rT "$ROOTFS/boot/grub/themes/leonos" "$ISO/boot/grub/leonos"
 cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISO/boot/grub/fonts/unicode.pf2"
 
 # BIOS

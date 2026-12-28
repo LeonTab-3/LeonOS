@@ -20,7 +20,7 @@ leonos_begruessung() {
   printf '  \033[36m%-18s\033[0m%s\n' \
     'leon open DATEI' 'exe, deb, rpm, AppImage und mehr öffnen' \
     'leon games' 'Steam und andere Spiele-Apps holen' \
-    'leon box kali' 'Kali, Arch, Fedora, Debian oder Ubuntu im Container' \
+    'leon box kali' 'Kali, Arch, Fedora, Debian oder Ubuntu' \
     'leon status' 'zeigt, was dieses System kann' \
     'claude' 'Claude Code'
   printf '\n'

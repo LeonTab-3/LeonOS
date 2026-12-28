@@ -6,17 +6,9 @@ require_tools mmdebstrap
 
 DEV="$BUILD_DIR/devroot"
 KEYRING=/usr/share/keyrings/ubuntu-archive-keyring.gpg
+PACKAGES=cmake,ninja-build,qt6-base-dev,qt6-base-private-dev,libqtermwidget6-2-dev,libutf8proc-dev
+PACKAGES+=,liblayershellqtinterface-dev,fonts-jetbrains-mono,fonts-ibm-plex
 mkdir -p "$BUILD_DIR"
-
-if [[ ! -d $DEV ]]; then
-  log "Richte die Bauumgebung ein"
-  mmdebstrap --mode=root --variant=buildd --dpkgopt=force-unsafe-io \
-    --include=cmake,ninja-build,qt6-base-dev,qt6-base-private-dev,libqtermwidget6-2-dev,libutf8proc-dev \
-    --include=liblayershellqtinterface-dev,fonts-jetbrains-mono,fonts-ibm-plex \
-    "$BASE_SUITE" "$DEV" \
-    "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE main universe" \
-    "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE-updates main universe"
-fi
 
 unmount_dev() {
   local point
@@ -25,6 +17,21 @@ unmount_dev() {
   done
 }
 unmount_dev
+
+# Die Paketliste liegt erst nach einem vollständigen Aufbau im Ordner. Fehlt sie
+# oder passt sie nicht mehr, entsteht die Umgebung neu.
+stamp="$DEV/.pakete"
+if [[ ! -f $stamp || $(<"$stamp") != "$PACKAGES" ]]; then
+  log "Richte die Bauumgebung ein"
+  rm -rf --one-file-system "$DEV"
+  mmdebstrap --mode=root --variant=buildd --dpkgopt=force-unsafe-io \
+    --include="$PACKAGES" \
+    "$BASE_SUITE" "$DEV" \
+    "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE main universe multiverse" \
+    "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE-updates main universe multiverse"
+  echo "$PACKAGES" > "$stamp"
+fi
+
 trap unmount_dev EXIT
 mkdir -p "$DEV/src" "$DEV/work"
 mount --bind "$REPO_ROOT/zentrale" "$DEV/src"
