@@ -54,7 +54,7 @@ sind leicht, nur gewählte Einträge sind halbfett.
 | Zentrale | `zentrale/src/theme.cpp` |
 | Installer | `pkg-live/root/etc/calamares/branding/leonos` |
 
-`tests/test_design.py` schlägt an, sobald eine Oberfläche eine fremde Farbe oder Schrift benutzt.
+`tests/test_design.py` schlägt an, sobald eine Oberfläche eine fremde Farbe benutzt.
 
 ## Bedienbar für alle
 

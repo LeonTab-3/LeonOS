@@ -17,7 +17,7 @@ constexpr double fontSize = 11;
 constexpr int terminalMargin = 20;
 
 // Scheitert ein Programm kurz nach dem Start, bleibt seine Meldung stehen, bis jemand sie gelesen hat.
-// Shells brauchen das nicht: Sie enden mit dem Fehler des letzten Befehls, den man schon gesehen hat.
+// Bash und Zsh brauchen das nicht: Sie enden mit dem Fehler des letzten Befehls, den man schon gesehen hat.
 constexpr auto keepFailure = R"(begin=$SECONDS
 "$@"
 code=$?
@@ -59,8 +59,8 @@ QList<Shell> Terminals::defaultShells()
         {QStringLiteral("Linux"), QStringLiteral("/bin/bash"),
          {QStringLiteral("--rcfile"), QStringLiteral("/usr/share/leonos/bashrc"), QStringLiteral("-i")}, {}},
         {QStringLiteral("Windows CMD"), QStringLiteral("/usr/bin/wine"), {QStringLiteral("cmd")}, QStringLiteral("wine"),
-         {QStringLiteral("TMPDIR")}},
-        {QStringLiteral("PowerShell"), QStringLiteral("/usr/bin/pwsh"), {QStringLiteral("-NoLogo")}, QStringLiteral("powershell")},
+         {QStringLiteral("TMPDIR")}, true},
+        {QStringLiteral("PowerShell"), QStringLiteral("/usr/bin/pwsh"), {QStringLiteral("-NoLogo")}, QStringLiteral("powershell"), {}, true},
         {QStringLiteral("Mac Zsh"), QStringLiteral("/usr/bin/zsh"), {}, QStringLiteral("zsh")},
         {QStringLiteral("Claude Code"), QStringLiteral("/usr/bin/claude"), {}, QStringLiteral("claude-code"), {}, true},
     };

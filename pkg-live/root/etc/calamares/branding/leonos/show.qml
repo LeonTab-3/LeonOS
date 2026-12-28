@@ -25,7 +25,7 @@ Presentation {
     }
 
     Rectangle { anchors.fill: parent; color: "#000000"; z: -2 }
-    // Die Wellen beginnen rechts vom Text und laufen nach links ins Dunkle aus.
+    // Die Ringe beginnen rechts vom Text und laufen nach links ins Dunkle aus.
     Image {
         x: parent.width * 0.34
         width: parent.width

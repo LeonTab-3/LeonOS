@@ -29,6 +29,8 @@ Item {
     readonly property real edge: Math.max(48, width * 0.08)
     readonly property bool everything: sdtype === ShutdownType.ShutdownTypeDefault
     property int remaining: 30
+    // Wo die Maus beim Öffnen liegt, sagt nichts. Erst eine Bewegung wählt etwas aus.
+    property bool pointerMoved: false
 
     // Der erste Eintrag ist vorausgewählt und läuft nach dem Countdown von selbst.
     readonly property list<var> actions: {
@@ -83,6 +85,20 @@ Item {
         }
     }
     MouseArea { anchors.fill: parent; onClicked: root.cancelRequested() }
+    HoverHandler {
+        property var start: null
+        onPointChanged: {
+            if (root.pointerMoved || !hovered)
+                return;
+            const here = point.scenePosition;
+            start = start ?? Qt.point(here.x, here.y);
+            if (Math.abs(here.x - start.x) + Math.abs(here.y - start.y) < 4)
+                return;
+            root.pointerMoved = true;
+            for (let index = 0; index < list.count; ++index)
+                list.itemAt(index).follow();
+        }
+    }
 
     Mark {
         visible: root.height >= 480
@@ -150,7 +166,13 @@ Item {
                     // Alle Flächen gleich breit, damit man nicht genau auf das Wort zielen muss
                     width: Math.min(400, root.width - 2 * root.edge)
                     onClicked: modelData.run()
-                    onHoveredChanged: if (hovered) { Countdown.stopAll(); root.select(index); }
+                    function follow() {
+                        if (hovered && root.pointerMoved) {
+                            Countdown.stopAll();
+                            root.select(index);
+                        }
+                    }
+                    onHoveredChanged: follow()
                     // Der erste Eintrag bekommt den Fokus schon beim Öffnen.
                     onActiveFocusChanged: if (activeFocus && index > 0) Countdown.stopAll()
                     Keys.onPressed: event => { Countdown.stopAll(); event.accepted = false; }
@@ -161,9 +183,10 @@ Item {
         }
     }
 
+    Component.onDestruction: Countdown.forget(root)
     Shortcut { sequence: "Escape"; onActivated: root.cancelRequested() }
     Component.onCompleted: {
-        Countdown.register(() => countdown.stop());
+        Countdown.register(root, () => countdown.stop());
         list.itemAt(0).forceActiveFocus();
     }
 }

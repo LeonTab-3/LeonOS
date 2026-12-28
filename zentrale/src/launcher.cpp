@@ -121,7 +121,7 @@ void DropButton::paintEvent(QPaintEvent *)
     const QRect area = rect().adjusted(16, 14, -16, -14);
     painter.setFont(Theme::font(17, QFont::DemiBold));
     painter.setPen(m_active ? colors.background : colors.text);
-    painter.drawText(area, Qt::AlignTop | Qt::AlignLeft, m_active ? QStringLiteral("Loslassen zum Öffnen") : text());
+    painter.drawText(area, Qt::AlignTop | Qt::AlignLeft, m_active ? QStringLiteral("Jetzt loslassen") : text());
     painter.setFont(Theme::font(13));
     painter.setPen(m_active ? colors.background : colors.muted);
     painter.drawText(area.adjusted(0, 28, 0, 0), Qt::AlignTop | Qt::AlignLeft | Qt::TextWordWrap,

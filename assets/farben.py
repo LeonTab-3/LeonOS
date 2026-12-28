@@ -14,7 +14,7 @@ ALERT = "#ffb020"
 GOOD = "#7fd99a"
 VISITED = "#c49bf2"
 
-# Farbverlauf für Messwerte und Wellen, von ruhig bis voll ausgelastet
+# Farbverlauf für Messwerte und Wurfstern, von ruhig bis voll ausgelastet
 RAMP = ("#1a0507", "#5c0b14", "#b31324", "#ff2e3e", "#fff1ef")
 
 # Die acht Grundfarben im Terminal, dieselben wie in zentrale/src/theme.cpp.

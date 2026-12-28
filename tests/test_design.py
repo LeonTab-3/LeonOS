@@ -101,6 +101,13 @@ def test_grub_menu_names_only_generated_fonts():
     assert "terminal-box" not in theme, "ein leerer Wert verwirft das ganze Menü"
 
 
+def test_live_menu_loads_the_generated_fonts():
+    package = (ROOT / "scripts/20-package.sh").read_text()
+    built = set(re.findall(r"^grub_font (\S+)", package, re.MULTILINE))
+    loaded = re.search(r"for font in ([^;]+);", (ROOT / "config/grub-live.cfg").read_text())
+    assert loaded and set(loaded[1].split()) == built
+
+
 def test_mark_is_the_same_everywhere():
     assert (THEMES["sddm"] / "Mark.qml").read_text() == (THEMES["splash"] / "Mark.qml").read_text()
 

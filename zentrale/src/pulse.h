@@ -3,8 +3,8 @@
 #include <QBasicTimer>
 #include <QWidget>
 
-// Das Wellenbild aus dem Hintergrund, angetrieben von der Auslastung:
-// Im Leerlauf ist es fast still, unter Last schlägt es hell und schnell aus.
+// Der Wurfstern aus dem Hintergrund, angetrieben von der Auslastung:
+// Im Leerlauf ist er fast still, unter Last schlägt er hell und schnell aus.
 class Pulse : public QWidget
 {
     Q_OBJECT

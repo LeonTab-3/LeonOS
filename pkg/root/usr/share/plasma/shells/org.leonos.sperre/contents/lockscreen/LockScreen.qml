@@ -24,15 +24,23 @@ Item {
     readonly property real edge: Math.max(48, width * 0.08)
     // Zwischen Absenden und Antwort
     property bool busy: false
-    // In der Pause nach einem Fehlversuch abgeschickt, wird danach beantwortet
+    // PAM hat gefragt und noch keine Antwort bekommen. Jede Frage bekommt genau eine.
+    property bool asked: false
+    // Abgeschickt, bevor die Frage da war, wird mit ihr beantwortet
     property bool waiting: false
     // Konto ohne Passwort: Ein Knopf genügt, von allein geht die Sperre nicht auf.
     property bool open: false
 
     function say(de, en) { return german ? de : en; }
     function focusInput() { (open ? unlock : password).forceActiveFocus(); }
+    function answer() {
+        asked = false;
+        waiting = false;
+        authenticator.respond(password.text);
+    }
     function reject() {
         busy = false;
+        asked = false;
         waiting = false;
         // Nennt PAM selbst einen Grund, etwa ein gesperrtes Konto, bleibt der stehen.
         notice.text = notice.text || say("Das Passwort stimmt nicht. Versuch es noch einmal.", "Wrong password. Please try again.");
@@ -73,9 +81,9 @@ Item {
         function onInfoMessageChanged() { notice.text = authenticator.infoMessage; }
         function onErrorMessageChanged() { notice.text = authenticator.errorMessage; }
         function onPromptForSecretChanged() {
+            root.asked = true;
             if (root.waiting) {
-                root.waiting = false;
-                authenticator.respond(password.text);
+                root.answer();
             } else if (root.busy) {
                 // PAM fragt nach etwas Weiterem, zum Beispiel einem Einmalcode.
                 root.busy = false;
@@ -90,12 +98,13 @@ Item {
     Timer {
         id: pause
         interval: 3000
-        onTriggered: {
-            authenticator.startAuthenticating();
-            // Lief die Anfrage schon, kommt keine neue Frage mehr.
-            if (root.waiting)
-                authenticator.respond(password.text);
-        }
+        onTriggered: authenticator.startAuthenticating()
+    }
+    // Ein später angeschlossener Bildschirm hat die Frage verpasst und antwortet deshalb auch ohne sie.
+    Timer {
+        interval: 2000
+        running: root.waiting && !pause.running
+        onTriggered: root.answer()
     }
     // Bleibt eine Antwort aus, darf niemand ausgesperrt sein.
     Timer {
@@ -182,13 +191,13 @@ Item {
                     return;
                 root.busy = true;
                 notice.text = "";
-                if (pause.running) {
-                    root.waiting = true;
+                if (root.asked) {
+                    root.answer();
                     return;
                 }
-                // Läuft schon eine Anfrage, bewirkt der Start nichts.
-                authenticator.startAuthenticating();
-                authenticator.respond(text);
+                root.waiting = true;
+                if (!pause.running)
+                    authenticator.startAuthenticating();
             }
         }
         Choice {

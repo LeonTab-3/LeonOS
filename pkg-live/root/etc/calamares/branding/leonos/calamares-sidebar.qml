@@ -50,7 +50,7 @@ Rectangle {
                     text: step.display
                     elide: Text.ElideRight
                     color: Branding.styleString(step.current ? Branding.SidebarTextCurrent : Branding.SidebarText)
-                    font { family: "IBM Plex Mono"; pixelSize: 15; weight: step.current ? Font.DemiBold : Font.Normal }
+                    font { family: "IBM Plex Mono"; pixelSize: 14; weight: step.current ? Font.DemiBold : Font.Normal }
                 }
             }
         }

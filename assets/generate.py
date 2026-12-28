@@ -79,13 +79,15 @@ def throwing_star(x: float, y: float) -> float:
     return (0.5 + 0.5 * math.sin(distance * 40)) ** 2.4 * math.exp(-((distance / 0.66) ** 2))
 
 
-def wallpaper(top: int = 0, height: int = HEIGHT) -> str:
-    """Hintergrund oder ein waagerechter Streifen daraus."""
+def wallpaper(top: int = 0, height: int = HEIGHT, fade: int = 0) -> str:
+    """Hintergrund oder ein waagerechter Streifen daraus, dessen Ränder über fade Punkte auslaufen."""
     dots = []
     for row in range(top // PITCH, (top + height) // PITCH):
         for column in range(WIDTH // PITCH):
             x, y = (column + 0.5) * PITCH, (row + 0.5) * PITCH
             value = throwing_star(x / HEIGHT, y / HEIGHT)
+            if fade:
+                value *= min(1.0, min(x, WIDTH - x, y - top, top + height - y) / fade)
             size = round(2 + 17 * value)
             dots.append(block(x - size / 2, y - top - size / 2, size, size, heat(0.06 + 0.86 * value)))
     return svg(WIDTH, height, block(0, 0, WIDTH, height, BACKGROUND) + "".join(dots))
@@ -104,7 +106,7 @@ def main() -> None:
         "auswahl-rand": svg(16, 8, block(0, 0, 16, 8, RAISED) + block(0, 0, 3, 8, ACCENT)),
         "punkt": svg(8, 8, block(0, 0, 8, 8, TEXT)),
         "pfeil": svg(12, 12, "".join(block(x, y, 2, 2, TEXT) for x, y in ((1, 3), (3, 5), (5, 7), (7, 5), (9, 3)))),
-        "wellen-band": wallpaper(top=480, height=1440),
+        "wellen-band": wallpaper(top=360, height=1440, fade=420),
         "wallpaper": wallpaper(),
     }
     for name, content in images.items():
