@@ -57,7 +57,8 @@ class System:
 
     def info(self, text: str) -> None:
         if self.graphical:
-            self._dialog("--passivepopup", text, "8")
+            # Ohne zu warten: kdialog endet erst, wenn der Hinweis wieder verschwindet.
+            subprocess.Popen(["kdialog", "--title", TITLE, "--passivepopup", text, "8"], start_new_session=True)
         else:
             print(text)
 

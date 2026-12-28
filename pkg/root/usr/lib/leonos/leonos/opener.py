@@ -14,6 +14,8 @@ DEB_HELPER = "/usr/lib/leonos/leonos-install-deb"
 MAX_SUGGESTIONS = 8
 # Endet ein Programm so schnell mit einem Fehler, hat es niemand benutzt.
 QUICK_EXIT_SECONDS = 20
+# Ab hier dauert das Lesen spürbar lang.
+LARGE_FILE_BYTES = 500_000_000
 FLATHUB = "/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 
 FEDORA_BOX = "leon-fedora"
@@ -29,8 +31,9 @@ done
 
 
 def _shown(name: str) -> str:
-    """Dateiname für Dialoge: ohne HTML und ohne Zeichen, die Text umdrehen oder verstecken."""
-    return "".join(char if char.isprintable() else "\ufffd" for char in name).replace("<", "‹")
+    """Dateiname für Dialoge: ohne HTML und ohne Zeichen, die Text umdrehen, umbrechen oder verstecken."""
+    visible = "".join(char if char.isprintable() else "\ufffd" for char in name)
+    return visible.replace("<", "‹").replace("\\", "⧵")
 
 
 def _trust_file() -> Path:
@@ -62,6 +65,8 @@ def _remember_trust(fingerprint: str) -> None:
 
 def _confirm_program(path: Path, system) -> bool:
     """Fragt einmal je Inhalt. Eine veränderte Datei fragt also erneut."""
+    if path.stat().st_size > LARGE_FILE_BYTES:
+        system.info(f"„{_shown(path.name)}“ wird geprüft. Das dauert bei großen Dateien etwas.")
     fingerprint = _fingerprint(path)
     if _is_trusted(fingerprint):
         return True
@@ -206,7 +211,7 @@ def open_mac(path: Path, system) -> int:
     )
     if choice is None:
         return CANCELLED
-    return install(system, _shown(path.name), ["flatpak", "install", "-y", "flathub", choice])
+    return install(system, _shown(path.name), ["flatpak", "install", "--system", "-y", "flathub", choice])
 
 
 def open_script(path: Path, system) -> int:

@@ -15,6 +15,15 @@ namespace {
 constexpr int scrollback = 10000;
 constexpr double fontSize = 11;
 constexpr int terminalMargin = 20;
+
+// Scheitert ein Programm kurz nach dem Start, bleibt seine Meldung stehen, bis jemand sie gelesen hat.
+constexpr auto keepFailure = R"(begin=$SECONDS
+"$@"
+code=$?
+if ((code != 0 && SECONDS - begin < 60)); then
+  printf '\n\033[2mBeendet mit Fehler %d. Die Eingabetaste führt zurück.\033[0m\n' "$code"
+  read -r
+fi)";
 }
 
 Terminals::Terminals(const QList<Shell> &shells, QWidget *parent)
@@ -111,7 +120,8 @@ QTermWidget *Terminals::start(int index)
     for (const QString &name : shell.unset) {
         command << QStringLiteral("-u") << name;
     }
-    command << shell.program << shell.arguments;
+    command << QStringLiteral("/bin/bash") << QStringLiteral("-c") << QString::fromUtf8(keepFailure) << shell.title
+            << shell.program << shell.arguments;
     terminal->setShellProgram(command.takeFirst());
     terminal->setArgs(command);
     terminal->setWorkingDirectory(QDir::homePath());

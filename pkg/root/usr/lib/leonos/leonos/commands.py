@@ -56,7 +56,7 @@ def games(system) -> int:
         return CANCELLED
     name = GAME_APPS[choice].split(" (")[0]
     system.info(f"{name} wird installiert. Das kann einige Minuten dauern.")
-    return install(system, name, ["flatpak", "install", "-y", "flathub", choice])
+    return install(system, name, ["flatpak", "install", "--system", "-y", "flathub", choice])
 
 
 def boost(system) -> int:

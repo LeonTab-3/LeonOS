@@ -29,7 +29,7 @@ def test_update_reports_failure(make_system):
 def test_games_installs_chosen_app_from_flathub(make_system):
     system = make_system(choice="com.valvesoftware.Steam")
     assert commands.games(system) == 0
-    assert system.commands == [["flatpak", "install", "-y", "flathub", "com.valvesoftware.Steam"]]
+    assert system.commands == [["flatpak", "install", "--system", "-y", "flathub", "com.valvesoftware.Steam"]]
     assert "Steam" in system.messages[-1]
 
 

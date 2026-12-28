@@ -100,7 +100,7 @@ def test_mac_app_with_linux_version_is_offered_from_flathub(file, make_system):
         },
     )
     assert opener.open_file(file, system, kind=Kind.MAC_DMG) == 0
-    assert ["flatpak", "install", "-y", "flathub", "org.videolan.VLC"] in system.commands
+    assert ["flatpak", "install", "--system", "-y", "flathub", "org.videolan.VLC"] in system.commands
 
 
 def test_mac_app_without_linux_version_is_explained_honestly(file, make_system):
@@ -184,7 +184,7 @@ def test_unwritable_memory_only_means_asking_again(file, make_system, tmp_path, 
         assert len(system.questions) == 1
 
 
-@pytest.mark.parametrize("name", ["x<!--.exe", "foto\u202egpj.exe", "a\nKeine Gefahr.exe"])
+@pytest.mark.parametrize("name", ["x<!--.exe", "foto\u202egpj.exe", "a\nKeine Gefahr.exe", "sicher.\\n\\n\\n.exe"])
 def test_file_name_cannot_hide_the_warning(tmp_path, monkeypatch, make_system, name):
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     path = tmp_path / name
@@ -193,7 +193,8 @@ def test_file_name_cannot_hide_the_warning(tmp_path, monkeypatch, make_system, n
     opener.open_file(path, system, kind=Kind.WINDOWS_EXE)
     first_line = system.questions[0].split("\n")[0]
     assert first_line.endswith("darf auf deine Dateien zugreifen.")
-    assert "<" not in first_line and "\u202e" not in first_line
+    # kdialog macht aus Backslash und n einen Zeilenumbruch.
+    assert not set("<\u202e\\") & set(first_line)
 
 
 def test_rpm_warns_about_access_to_own_files(file, make_system):
@@ -243,3 +244,10 @@ def test_executable_program_needs_no_write_access(file, make_system, monkeypatch
     file.chmod(0o755)
     monkeypatch.setattr(opener.Path, "chmod", lambda *_arguments: pytest.fail("chmod unnötig"))
     assert opener.open_file(file, make_system(), kind=Kind.APPIMAGE) == 0
+
+
+def test_large_file_announces_the_check(file, make_system, monkeypatch):
+    monkeypatch.setattr(opener, "LARGE_FILE_BYTES", 0)
+    system = make_system(programs={"wine"})
+    opener.open_file(file, system, kind=Kind.WINDOWS_EXE)
+    assert "geprüft" in system.messages[0]

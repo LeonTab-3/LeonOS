@@ -60,8 +60,13 @@ def test_graphical_mode_uses_dialogs(dialogs):
     system = System(graphical=True)
     assert system.confirm("Sicher?")
     assert system.choose("Was?", {"a": "A"}) == "wahl"
-    system.info("i")
     system.error("e")
-    assert [call[3] for call in dialogs] == [
-        "--warningcontinuecancel", "--menu", "--passivepopup", "--error",
-    ]
+    assert [call[3] for call in dialogs] == ["--warningcontinuecancel", "--menu", "--error"]
+
+
+def test_popup_does_not_hold_up_the_work(monkeypatch):
+    started = []
+    monkeypatch.setattr("leonos.system.subprocess.Popen", lambda command, **_options: started.append(command))
+    monkeypatch.setattr("leonos.system.subprocess.run", lambda *_a, **_o: pytest.fail("darf nicht warten"))
+    System(graphical=True).info("Wird installiert.")
+    assert "--passivepopup" in started[0]

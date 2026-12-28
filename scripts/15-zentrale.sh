@@ -18,10 +18,11 @@ unmount_dev() {
 }
 unmount_dev
 
-# Die Paketliste liegt erst nach einem vollständigen Aufbau im Ordner. Fehlt sie
-# oder passt sie nicht mehr, entsteht die Umgebung neu.
-stamp="$DEV/.pakete"
-if [[ ! -f $stamp || $(<"$stamp") != "$PACKAGES" ]]; then
+# Der Zettel liegt erst nach einem vollständigen Aufbau im Ordner. Fehlt er
+# oder passt er nicht mehr, entsteht die Umgebung neu.
+stamp="$DEV/.aufbau"
+recipe="$BASE_SUITE $BASE_MIRROR $PACKAGES"
+if [[ ! -f $stamp || $(<"$stamp") != "$recipe" ]]; then
   log "Richte die Bauumgebung ein"
   rm -rf --one-file-system "$DEV"
   mmdebstrap --mode=root --variant=buildd --dpkgopt=force-unsafe-io \
@@ -29,7 +30,7 @@ if [[ ! -f $stamp || $(<"$stamp") != "$PACKAGES" ]]; then
     "$BASE_SUITE" "$DEV" \
     "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE main universe multiverse" \
     "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE-updates main universe multiverse"
-  echo "$PACKAGES" > "$stamp"
+  echo "$recipe" > "$stamp"
 fi
 
 trap unmount_dev EXIT

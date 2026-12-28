@@ -21,6 +21,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <qtermwidget.h>
+
 #include <algorithm>
 #include <cmath>
 
@@ -69,6 +71,19 @@ private Q_SLOTS:
         terminals.open(2);
         QTest::qWait(700);
         QCOMPARE(terminals.current(), 2);
+    }
+
+    void failureStaysReadableUntilConfirmed()
+    {
+        // Claude Code beendet sich zum Beispiel ohne Internet. Die Meldung darf nicht wegspringen.
+        Terminals terminals({shells.first(), {QStringLiteral("F"), QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exit 3")}, {}}});
+        terminals.show();
+        terminals.open(1);
+        QTest::qWait(1200);
+        QCOMPARE(terminals.current(), 1);
+        QCOMPARE(terminals.runningCount(), 1);
+        terminals.findChild<QTermWidget *>()->sendText(QStringLiteral("\r"));
+        QTRY_COMPARE_WITH_TIMEOUT(terminals.current(), 0, 5000);
     }
 
     void everyWorldHasATerminal()
