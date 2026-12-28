@@ -34,8 +34,8 @@ class Machine:
         fast = os.access("/dev/kvm", os.W_OK)
         command = [
             "qemu-system-x86_64", "-machine", f"q35,smm={'on' if uefi else 'off'},accel={'kvm' if fast else 'tcg'}",
-            # "max" meldet auch AVX-512, das QEMU ohne KVM nicht fehlerfrei nachbildet.
-            "-cpu", "host" if fast else "Haswell-noTSX", "-smp", str(os.cpu_count()), "-m", memory,
+            # Ohne KVM bewusst ein Modell ohne AVX2: Mesas llvmpipe stürzt sonst in der Emulation bei VPGATHERDD ab.
+            "-cpu", "host" if fast else "IvyBridge", "-smp", str(os.cpu_count()), "-m", memory,
             "-display", "none", "-vga", "none", "-device", "virtio-vga,xres=1600,yres=900",
             "-device", "qemu-xhci", "-device", "usb-tablet", "-nic", "user,model=virtio-net-pci",
             "-serial", f"file:{serial or work / 'serial.log'}", "-qmp", f"unix:{self._socket_path},server,nowait",
