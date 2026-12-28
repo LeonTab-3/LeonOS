@@ -31,8 +31,8 @@ Rectangle {
                 readonly property bool current: index === ViewManager.currentStepIndex
                 readonly property bool done: index < ViewManager.currentStepIndex
 
-                x: 12
-                width: parent.width - 24
+                x: 6
+                width: parent.width - 12
                 height: 42
                 radius: height / 2
                 color: current ? Branding.styleString(Branding.SidebarBackgroundCurrent) : "transparent"
@@ -40,7 +40,7 @@ Rectangle {
                 Accessible.name: display + (current ? ", " + qsTr("aktuell") : done ? ", " + qsTr("erledigt") : "")
 
                 Rectangle {
-                    x: 15
+                    x: 11
                     anchors.verticalCenter: parent.verticalCenter
                     width: 8
                     height: 8
@@ -49,11 +49,11 @@ Rectangle {
                     opacity: step.done ? 0.45 : 1
                 }
                 Text {
-                    anchors { left: parent.left; leftMargin: 38; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 28; right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
                     text: step.display
                     elide: Text.ElideRight
                     color: Branding.styleString(step.current ? Branding.SidebarTextCurrent : Branding.SidebarText)
-                    font { family: "Manrope"; pixelSize: 14; weight: step.current ? Font.DemiBold : Font.Normal }
+                    font { family: "Manrope"; pixelSize: 13; weight: step.current ? Font.DemiBold : Font.Normal }
                 }
             }
         }
