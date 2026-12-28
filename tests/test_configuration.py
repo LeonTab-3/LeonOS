@@ -130,3 +130,15 @@ def test_foreign_sources_deliver_only_their_own_program(site, packages):
     assert rules.pop("*") < 0
     assert {name for names in rules for name in names.split()} == packages
     assert all(priority > 0 for priority in rules.values())
+
+
+def test_login_screen_runs_on_wayland_because_no_x_server_is_installed():
+    config = configparser.ConfigParser()
+    config.read(ROOT / "pkg/root/etc/sddm.conf.d/10-leonos.conf", encoding="utf-8")
+    control = (ROOT / "pkg/DEBIAN/control").read_text(encoding="utf-8")
+    depends = next(line for line in control.splitlines() if line.startswith("Depends:"))
+    packages = {name.strip() for name in depends.removeprefix("Depends:").split(",")}
+
+    assert config["General"]["DisplayServer"] == "wayland"
+    assert config["Wayland"]["CompositorCommand"].startswith("kwin_wayland --drm ")
+    assert {"sddm", "kwin-wayland", "layer-shell-qt"} <= packages
