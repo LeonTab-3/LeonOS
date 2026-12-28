@@ -109,3 +109,24 @@ def test_sources_survive_removal_of_the_desktop():
 
 def test_failed_installation_restores_system_identity():
     assert "abort-install" in (ROOT / "pkg/DEBIAN/postrm").read_text()
+
+
+@pytest.mark.parametrize(
+    ("site", "packages"),
+    [
+        ("packages.mozilla.org", {"firefox", "firefox-l10n-*"}),
+        ("packages.microsoft.com", {"powershell"}),
+        ("downloads.claude.ai", {"claude-code"}),
+    ],
+)
+def test_foreign_sources_deliver_only_their_own_program(site, packages):
+    """Sonst könnte eine fremde Quelle Systempakete wie sudo ersetzen."""
+    text = (ROOT / "pkg-quellen/root/etc/apt/preferences.d/leonos").read_text()
+    rules = {}
+    for block in re.split(r"\n\s*\n", text):
+        fields = dict(line.split(": ", 1) for line in block.splitlines() if ": " in line and not line.startswith("#"))
+        if fields.get("Pin") == f"origin {site}":
+            rules[fields["Package"]] = int(fields["Pin-Priority"])
+    assert rules.pop("*") < 0
+    assert {name for names in rules for name in names.split()} == packages
+    assert all(priority > 0 for priority in rules.values())

@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from leonos import opener
 from leonos.filetypes import Kind
@@ -7,7 +9,8 @@ CLEAN_WINE = ["env", "-u", "TMPDIR", "wine"]
 
 
 @pytest.fixture
-def file(tmp_path):
+def file(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     path = tmp_path / "Mein Programm.bin"
     path.write_bytes(b"x")
     return path
@@ -84,7 +87,8 @@ def test_declined_appimage_stays_not_executable(file, make_system):
 def test_flatpak_files_are_installed(file, make_system, kind, flag):
     system = make_system()
     opener.open_file(file, system, kind=kind)
-    assert system.commands == [["flatpak", "install", "-y", flag, str(file)]]
+    assert system.commands[-1] == ["flatpak", "install", "--user", "-y", flag, str(file)]
+    assert system.commands[0][:4] == ["flatpak", "remote-add", "--user", "--if-not-exists"]
 
 
 def test_mac_app_with_linux_version_is_offered_from_flathub(file, make_system):
@@ -142,28 +146,58 @@ def test_downloaded_programs_never_start_without_consent(file, make_system, kind
     assert system.commands == []
 
 
-def test_windows_program_asks_only_once(file, make_system, monkeypatch):
-    marks = {}
-    monkeypatch.setattr(opener.os, "setxattr", lambda path, name, value: marks.update({name: value}))
-    monkeypatch.setattr(opener.os, "getxattr", lambda path, name: marks[name])
-    marks[opener.TRUST_ATTRIBUTE] = b""
+def test_windows_program_asks_only_once(file, make_system):
     first, second = make_system(programs={"wine"}), make_system(programs={"wine"})
     opener.open_file(file, first, kind=Kind.WINDOWS_EXE)
     opener.open_file(file, second, kind=Kind.WINDOWS_EXE)
     assert (len(first.questions), len(second.questions)) == (1, 0)
 
 
-def test_changed_windows_program_asks_again(file, make_system, monkeypatch):
-    monkeypatch.setattr(opener.os, "getxattr", lambda path, name: b"1:1")
+def test_changed_program_asks_again_even_with_same_size_and_time(file, make_system):
+    opener.open_file(file, make_system(programs={"wine"}), kind=Kind.WINDOWS_EXE)
+    before = file.stat()
+    file.write_bytes(b"y")
+    os.utime(file, ns=(before.st_atime_ns, before.st_mtime_ns))
     system = make_system(programs={"wine"})
     opener.open_file(file, system, kind=Kind.WINDOWS_EXE)
     assert len(system.questions) == 1
 
 
-def test_file_system_without_attributes_still_works(file, make_system, monkeypatch):
-    def unsupported(*_arguments):
-        raise OSError("nicht unterstützt")
+def test_file_cannot_bring_its_own_trust(file, make_system):
+    details = file.stat()
+    try:
+        os.setxattr(file, "user.leonos.vertraut", f"{details.st_mtime_ns}:{details.st_size}".encode())
+    except OSError:
+        pytest.skip("Dateisystem ohne erweiterte Attribute")
+    system = make_system(programs={"wine"})
+    opener.open_file(file, system, kind=Kind.WINDOWS_EXE)
+    assert len(system.questions) == 1
 
-    monkeypatch.setattr(opener.os, "getxattr", unsupported)
-    monkeypatch.setattr(opener.os, "setxattr", unsupported)
-    assert opener.open_file(file, make_system(programs={"wine"}), kind=Kind.WINDOWS_EXE) == 0
+
+def test_unwritable_memory_only_means_asking_again(file, make_system, tmp_path, monkeypatch):
+    blocked = tmp_path / "datei"
+    blocked.write_text("")
+    monkeypatch.setenv("XDG_STATE_HOME", str(blocked))
+    for _ in range(2):
+        system = make_system(programs={"wine"})
+        assert opener.open_file(file, system, kind=Kind.WINDOWS_EXE) == 0
+        assert len(system.questions) == 1
+
+
+@pytest.mark.parametrize("name", ["x<!--.exe", "foto\u202egpj.exe", "a\nKeine Gefahr.exe"])
+def test_file_name_cannot_hide_the_warning(tmp_path, monkeypatch, make_system, name):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
+    path = tmp_path / name
+    path.write_bytes(b"x")
+    system = make_system(programs={"wine"})
+    opener.open_file(path, system, kind=Kind.WINDOWS_EXE)
+    first_line = system.questions[0].split("\n")[0]
+    assert first_line.endswith("darf auf deine Dateien zugreifen.")
+    assert "<" not in first_line and "\u202e" not in first_line
+
+
+def test_rpm_warns_about_access_to_own_files(file, make_system):
+    system = make_system(confirm=False)
+    assert opener.open_file(file, system, kind=Kind.RPM) == opener.CANCELLED
+    assert "deine Dateien" in system.questions[0]
+    assert "vertraust" in system.questions[0]

@@ -1,5 +1,6 @@
 """Öffnet Programmdateien aus der Windows-, Linux- und Mac-Welt."""
 
+import hashlib
 import os
 import re
 from pathlib import Path
@@ -9,7 +10,7 @@ from leonos.filetypes import Kind, detect
 CANCELLED = 130
 DEB_HELPER = "/usr/lib/leonos/leonos-install-deb"
 MAX_SUGGESTIONS = 8
-TRUST_ATTRIBUTE = "user.leonos.vertraut"
+FLATHUB = "/usr/share/flatpak/remotes.d/flathub.flatpakrepo"
 
 FEDORA_BOX = "leon-fedora"
 FEDORA_IMAGE = "registry.fedoraproject.org/fedora-toolbox:latest"
@@ -23,36 +24,50 @@ done
 """
 
 
-def _fingerprint(path: Path) -> bytes:
-    details = path.stat()
-    return f"{details.st_mtime_ns}:{details.st_size}".encode()
+def _shown(name: str) -> str:
+    """Dateiname für Dialoge: ohne HTML und ohne Zeichen, die Text umdrehen oder verstecken."""
+    return "".join(char if char.isprintable() else "\ufffd" for char in name).replace("<", "‹")
 
 
-def _is_trusted(path: Path) -> bool:
+def _trust_file() -> Path:
+    state = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state"
+    return Path(state) / "leonos/vertraut"
+
+
+def _fingerprint(path: Path) -> str:
+    with path.open("rb") as content:
+        return hashlib.file_digest(content, "sha256").hexdigest()
+
+
+def _is_trusted(fingerprint: str) -> bool:
     try:
-        return os.getxattr(path, TRUST_ATTRIBUTE) == _fingerprint(path)
-    except OSError:
+        return fingerprint in _trust_file().read_text(encoding="ascii").split()
+    except (OSError, UnicodeDecodeError):
         return False
 
 
-def _remember_trust(path: Path) -> None:
+def _remember_trust(fingerprint: str) -> None:
+    memory = _trust_file()
     try:
-        os.setxattr(path, TRUST_ATTRIBUTE, _fingerprint(path))
+        memory.parent.mkdir(parents=True, exist_ok=True)
+        with memory.open("a", encoding="ascii") as lines:
+            lines.write(f"{fingerprint}\n")
     except OSError:
-        pass  # Etwa auf USB-Sticks mit FAT: Dann wird beim nächsten Mal erneut gefragt.
+        pass  # Etwa bei voller Platte: Dann wird beim nächsten Mal erneut gefragt.
 
 
 def _confirm_program(path: Path, system) -> bool:
-    """Fragt einmal je Datei, danach erst wieder, wenn sie sich geändert hat."""
-    if _is_trusted(path):
+    """Fragt einmal je Inhalt. Eine veränderte Datei fragt also erneut."""
+    fingerprint = _fingerprint(path)
+    if _is_trusted(fingerprint):
         return True
     question = (
-        f"„{path.name}“ ist ein Programm und darf auf deine Dateien zugreifen.\n"
+        f"„{_shown(path.name)}“ ist ein Programm und darf auf deine Dateien zugreifen.\n"
         "Starte es nur, wenn du der Quelle vertraust."
     )
     if not system.confirm(question):
         return False
-    _remember_trust(path)
+    _remember_trust(fingerprint)
     return True
 
 
@@ -78,15 +93,15 @@ def open_msi(path: Path, system) -> int:
 def _install(system, path: Path, command) -> int:
     code = system.run(command)
     if code == 0:
-        system.info(f"„{path.name}“ ist installiert.")
+        system.info(f"„{_shown(path.name)}“ ist installiert.")
     else:
-        system.error(f"„{path.name}“ konnte nicht installiert werden (Fehler {code}).")
+        system.error(f"„{_shown(path.name)}“ konnte nicht installiert werden (Fehler {code}).")
     return code
 
 
 def open_deb(path: Path, system) -> int:
     question = (
-        f"„{path.name}“ wird im ganzen System installiert und bekommt dabei volle Rechte.\n"
+        f"„{_shown(path.name)}“ wird im ganzen System installiert und bekommt dabei volle Rechte.\n"
         "Installiere nur Pakete aus Quellen, denen du vertraust."
     )
     if not system.confirm(question):
@@ -96,8 +111,9 @@ def open_deb(path: Path, system) -> int:
 
 def open_rpm(path: Path, system) -> int:
     question = (
-        f"„{path.name}“ ist ein Fedora-Paket. LeonOS installiert es in einem Fedora-Container.\n"
-        "Beim ersten Mal wird dafür etwa 1 GB heruntergeladen."
+        f"„{_shown(path.name)}“ ist ein Fedora-Paket. LeonOS installiert es in einem Fedora-Container.\n"
+        "Beim ersten Mal wird dafür etwa 1 GB heruntergeladen.\n"
+        "Auch von dort kommt es an deine Dateien heran. Installiere es nur, wenn du der Quelle vertraust."
     )
     if not system.confirm(question):
         return CANCELLED
@@ -120,12 +136,14 @@ def open_executable(path: Path, system) -> int:
 
 def _open_flatpak(path: Path, system, flag: str) -> int:
     question = (
-        f"„{path.name}“ installiert eine App aus einer Quelle, die LeonOS nicht geprüft hat.\n"
+        f"„{_shown(path.name)}“ installiert eine App aus einer Quelle, die LeonOS nicht geprüft hat.\n"
         "Installiere sie nur, wenn du der Quelle vertraust."
     )
     if not system.confirm(question):
         return CANCELLED
-    return _install(system, path, ["flatpak", "install", "-y", flag, str(path)])
+    # Nur für dieses Konto. Laufzeiten kommen aus Flathub, das dort noch fehlen kann.
+    system.run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB])
+    return _install(system, path, ["flatpak", "install", "--user", "-y", flag, str(path)])
 
 
 def open_flatpakref(path: Path, system) -> int:
@@ -152,7 +170,7 @@ def search_flathub(name: str, system) -> dict[str, str]:
 
 
 def open_mac(path: Path, system) -> int:
-    name = mac_app_name(path, system)
+    name = _shown(mac_app_name(path, system))
     matches = search_flathub(name, system)
     if not matches:
         system.error(
@@ -199,6 +217,6 @@ def open_file(path: Path, system, kind: Kind | None = None) -> int:
     absolute = path.resolve()
     handler = HANDLERS.get(kind or detect(absolute))
     if handler is None:
-        system.error(f"„{path.name}“ ist keine Programmdatei, die LeonOS kennt.")
+        system.error(f"„{_shown(path.name)}“ ist keine Programmdatei, die LeonOS kennt.")
         return 1
     return handler(absolute, system)

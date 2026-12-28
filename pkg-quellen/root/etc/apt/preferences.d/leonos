@@ -1,3 +1,17 @@
+# Fremde Quellen liefern nur ihr eigenes Programm. Alles andere von dort ist
+# gesperrt, damit sie keine Systempakete wie sudo ersetzen können.
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: -1
+
+Package: *
+Pin: origin packages.microsoft.com
+Pin-Priority: -1
+
+Package: *
+Pin: origin downloads.claude.ai
+Pin-Priority: -1
+
 # Firefox als echtes Paket von Mozilla statt als Snap-Platzhalter.
 Package: firefox firefox-l10n-*
 Pin: origin packages.mozilla.org
@@ -13,10 +27,9 @@ Package: firefox
 Pin: release o=Ubuntu
 Pin-Priority: -1
 
-# Von Microsoft kommt nur PowerShell, nichts sonst.
-Package: *
-Pin: origin packages.microsoft.com
-Pin-Priority: -1
+Package: claude-code
+Pin: origin downloads.claude.ai
+Pin-Priority: 500
 
 Package: powershell
 Pin: origin packages.microsoft.com
