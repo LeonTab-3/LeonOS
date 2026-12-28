@@ -43,6 +43,7 @@ sind leicht, nur gewählte Einträge sind halbfett.
 | Startmenü | `pkg/root/boot/grub/themes/leonos` |
 | Startbild | `pkg/root/usr/share/plymouth/themes/leonos` |
 | Anmeldung | `pkg/root/usr/share/sddm/themes/leonos` |
+| Sperrbildschirm | `pkg/root/usr/share/plasma/shells/org.leonos.sperre`, nutzt Uhr, Feld und Farben der Anmeldung |
 | Ladebild und Leiste | `pkg/root/usr/share/plasma/look-and-feel/org.leonos.desktop` |
 | Zentrale | `zentrale/src/theme.cpp` |
 | Installer | `pkg-live/root/etc/calamares/branding/leonos` |

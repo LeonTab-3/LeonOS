@@ -1,6 +1,7 @@
 """Alle Oberflächen nutzen dieselben Farben und Schriften."""
 
 import configparser
+import json
 import re
 import sys
 
@@ -102,3 +103,18 @@ def test_grub_menu_names_only_generated_fonts():
 
 def test_mark_is_the_same_everywhere():
     assert (THEMES["sddm"] / "Mark.qml").read_text() == (THEMES["splash"] / "Mark.qml").read_text()
+
+
+def test_kwin_starts_the_shipped_lock_screen():
+    package = "org.leonos.sperre"
+    shell = SYSTEM / "usr/share/plasma/shells" / package
+    unit = SYSTEM / "usr/lib/systemd/user/plasma-kwin_wayland.service.d/50-leonos-sperre.conf"
+    assert f"Environment=PLASMA_DEFAULT_SHELL={package}\n" in unit.read_text()
+    assert json.loads((shell / "metadata.json").read_text())["KPlugin"]["Id"] == package
+
+
+def test_lock_screen_shares_its_parts_with_the_login():
+    source = (SYSTEM / "usr/share/plasma/shells/org.leonos.sperre/contents/lockscreen/LockScreen.qml").read_text()
+    shared = re.search(r'^import "file://(/[^"]+)"$', source, re.MULTILINE)
+    assert shared and (SYSTEM / shared[1].lstrip("/")).samefile(THEMES["sddm"])
+    assert not re.search(r"#[0-9a-fA-F]{6}\b", source), "Farben gehören in Tokens.qml"

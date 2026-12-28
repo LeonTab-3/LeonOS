@@ -1,0 +1,211 @@
+import QtQuick
+import org.kde.kscreenlocker as ScreenLocker
+import org.kde.plasma.private.keyboardindicator as KeyboardIndicator
+import org.kde.plasma.private.sessions
+import org.kde.plasma.workspace.components as Workspace
+
+import "file:///usr/share/sddm/themes/leonos"
+
+// Sperrbildschirm: dieselbe Anordnung und dieselben Teile wie die Anmeldung.
+// authenticator und kscreenlocker_userName stellt kscreenlocker_greet bereit.
+Item {
+    id: root
+
+    // Diese Namen sucht kscreenlocker_greet.
+    property string notification
+    property bool viewVisible: false
+    property bool suspendToRamSupported: false
+    property bool suspendToDiskSupported: false
+    signal clearPassword()
+    signal suspendToRam()
+    signal suspendToDisk()
+
+    readonly property bool german: Qt.locale().name.startsWith("de")
+    readonly property real edge: Math.max(48, width * 0.08)
+    // Zwischen Absenden und Antwort
+    property bool busy: false
+    // Konto ohne Passwort: Ein Knopf genügt, von allein geht die Sperre nicht auf.
+    property bool open: false
+
+    function say(de, en) { return german ? de : en; }
+    function focusInput() { (open ? unlock : password).forceActiveFocus(); }
+    function reject() {
+        busy = false;
+        notice.text = say("Das Passwort stimmt nicht. Versuch es noch einmal.", "Wrong password. Please try again.");
+        password.clear();
+        pause.restart();
+        focusInput();
+    }
+
+    implicitWidth: 1920
+    implicitHeight: 1080
+
+    Tokens { id: tokens }
+    SessionManagement {
+        id: session
+        onAboutToSuspend: password.clear()
+        onResumingFromSuspend: if (!root.open) authenticator.startAuthenticating()
+    }
+    KeyboardIndicator.KeyState { id: capsLock; key: Qt.Key_CapsLock }
+
+    Connections {
+        target: authenticator
+        function onSucceeded() {
+            if (authenticator.hadPrompt) {
+                Qt.quit();
+                return;
+            }
+            root.busy = false;
+            root.open = true;
+            root.focusInput();
+        }
+        function onFailed(kind) {
+            // Andere Werte melden Fingerabdruck und Karte, die laufen nebenher.
+            if (kind === 0)
+                root.reject();
+        }
+        function onInfoMessageChanged() { notice.text = authenticator.infoMessage; }
+        function onErrorMessageChanged() { notice.text = authenticator.errorMessage; }
+        function onPromptForSecretChanged() {
+            // In der Pause abgeschickt: jetzt prüfen.
+            if (root.busy)
+                authenticator.respond(password.text);
+        }
+    }
+    onClearPassword: password.clear()
+
+    // So lange nimmt PAM nach einem falschen Passwort keinen neuen Versuch an.
+    Timer {
+        id: pause
+        interval: 3000
+        onTriggered: authenticator.startAuthenticating()
+    }
+
+    // Das Hintergrundbild zeichnet kscreenlocker_greet. Auf einem hellen Foto bleibt die Schrift so lesbar.
+    Rectangle {
+        anchors.fill: parent
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: tokens.background }
+            GradientStop { position: 0.35; color: Qt.alpha(tokens.background, 0.85) }
+            GradientStop { position: 0.75; color: Qt.alpha(tokens.background, 0.2) }
+        }
+    }
+    // Bei mehreren Bildschirmen tippt man dort, wo die Maus ist.
+    HoverHandler {
+        onHoveredChanged: if (hovered) {
+            root.Window.window.requestActivate();
+            root.focusInput();
+        }
+    }
+
+    Mark {
+        visible: root.height >= 480
+        x: root.edge - 3 * unit
+        y: root.height * 0.08
+        width: 48
+        letter: tokens.text
+        cursor: tokens.accent
+    }
+
+    Clock {
+        x: root.edge
+        y: Math.min(root.height * 0.24, form.y - height - 16)
+        room: root.height
+        german: root.german
+    }
+
+    Column {
+        id: form
+        x: root.edge
+        y: Math.min(root.height * 0.53, footer.y - height - 12)
+        width: Math.min(400, root.width - 2 * root.edge)
+        spacing: 14
+
+        Text {
+            width: parent.width
+            height: 44
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
+            textFormat: Text.PlainText
+            color: tokens.text
+            text: kscreenlocker_userName
+            font { family: tokens.family; pixelSize: 22 }
+        }
+
+        Password {
+            id: password
+            width: parent.width
+            visible: !root.open
+            hint: root.say("Passwort", "Password")
+            action: root.say("Entsperren", "Unlock")
+            busy: root.busy
+            focus: true
+            onAccepted: {
+                if (busy)
+                    return;
+                root.busy = true;
+                notice.text = "";
+                if (!pause.running)
+                    authenticator.respond(text);
+            }
+        }
+        Choice {
+            id: unlock
+            x: -14
+            visible: root.open
+            text: root.say("Entsperren", "Unlock")
+            onClicked: Qt.quit()
+        }
+
+        Text {
+            id: notice
+            width: parent.width
+            wrapMode: Text.WordWrap
+            textFormat: Text.PlainText
+            color: tokens.alert
+            font { family: tokens.family; pixelSize: 15 }
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
+        }
+        Text {
+            visible: capsLock.locked
+            color: tokens.muted
+            text: root.say("Die Feststelltaste ist an.", "Caps Lock is on.")
+            font { family: tokens.family; pixelSize: 15 }
+        }
+        Text {
+            visible: !root.open && (authenticator.authenticatorTypes & ScreenLocker.Authenticator.Fingerprint)
+            color: tokens.muted
+            text: root.say("Oder leg den Finger auf den Sensor.", "Or touch the fingerprint reader.")
+            font { family: tokens.family; pixelSize: 15 }
+        }
+    }
+
+    Row {
+        id: footer
+        x: root.edge - 14
+        anchors { bottom: parent.bottom; bottomMargin: root.height * 0.06 }
+        spacing: 4
+
+        Choice {
+            purpose: root.say("Tastatur", "Keyboard")
+            text: layouts.layoutNames.longName
+            visible: layouts.hasMultipleKeyboardLayouts
+            onClicked: layouts.keyboardLayout.switchToNextLayout()
+            Workspace.KeyboardLayoutSwitcher {
+                id: layouts
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+            }
+        }
+        Choice { text: root.say("Konto wechseln", "Switch account"); visible: session.canSwitchUser; onClicked: session.switchUser() }
+        Choice { text: root.say("Bereitschaft", "Sleep"); visible: root.suspendToRamSupported; onClicked: root.suspendToRam() }
+        Choice { text: root.say("Ruhezustand", "Hibernate"); visible: root.suspendToDiskSupported; onClicked: root.suspendToDisk() }
+    }
+
+    Component.onCompleted: {
+        authenticator.startAuthenticating();
+        focusInput();
+    }
+}

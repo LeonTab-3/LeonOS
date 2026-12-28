@@ -1,0 +1,12 @@
+{
+  "KPackageStructure": "Plasma/Shell",
+  "KPlugin": {
+    "Id": "org.leonos.sperre",
+    "Name": "LeonOS Sperrbildschirm",
+    "Description": "Sperrbildschirm im Aussehen der Anmeldung",
+    "Authors": [{ "Name": "Leon Tabasco" }],
+    "Version": "1.0"
+  },
+  "X-Plasma-APIVersion": "2",
+  "X-Plasma-FallbackPackage": "org.kde.plasma.desktop"
+}

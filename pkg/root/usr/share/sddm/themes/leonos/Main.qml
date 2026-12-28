@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Templates as T
 
 // Anmeldung: links in der dunklen Hälfte des Hintergrunds, an derselben Kante wie das Startmenü.
 Item {
@@ -95,32 +94,11 @@ Item {
         cursor: tokens.accent
     }
 
-    Column {
+    Clock {
         x: root.edge
         y: Math.min(root.height * 0.24, form.y - height - 16)
-        Text {
-            id: clock
-            x: -5
-            color: tokens.text
-            font { family: tokens.family; pixelSize: Math.min(128, root.height * 0.13); weight: Font.Light; features: { "tnum": 1 } }
-            lineHeight: 0.95
-        }
-        Text {
-            id: date
-            color: tokens.muted
-            font { family: tokens.family; pixelSize: 20 }
-        }
-        Timer {
-            interval: 1000
-            running: true
-            repeat: true
-            triggeredOnStart: true
-            onTriggered: {
-                const now = new Date();
-                clock.text = Qt.formatTime(now, "HH:mm");
-                date.text = now.toLocaleDateString(Qt.locale(), root.say("dddd, d. MMMM", "dddd, MMMM d"));
-            }
-        }
+        room: root.height
+        german: root.german
     }
 
     Column {
@@ -153,57 +131,14 @@ Item {
             onAccepted: password.forceActiveFocus()
         }
 
-        Field {
+        Password {
             id: password
             width: parent.width
             hint: root.say("Passwort", "Password")
-            echoMode: TextInput.Password
-            enabled: !root.busy
+            action: root.say("Anmelden", "Log in")
+            busy: root.busy
             focus: root.userIndex >= 0
             onAccepted: root.login()
-
-            T.AbstractButton {
-                id: enter
-                anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
-                width: height
-                activeFocusOnTab: true
-                Accessible.name: root.say("Anmelden", "Log in")
-                onClicked: root.login()
-                Keys.onReturnPressed: root.login()
-                Keys.onEnterPressed: root.login()
-                background: Rectangle {
-                    color: enter.down || enter.hovered || enter.activeFocus ? tokens.text : tokens.accent
-                    Behavior on color { ColorAnimation { duration: tokens.fast } }
-                    // Fokus: dunkle Linie im hellen Feld
-                    Rectangle {
-                        anchors { fill: parent; margins: 4 }
-                        visible: enter.activeFocus
-                        color: "transparent"
-                        border { width: 2; color: tokens.background }
-                    }
-                }
-                // Pfeil aus Quadraten, beim Prüfen blinkt er wie ein Cursor
-                contentItem: Item {
-                    Repeater {
-                        model: [[0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [4, 1], [5, 2], [4, 5], [5, 4]]
-                        Rectangle {
-                            required property var modelData
-                            x: enter.width / 2 + (modelData[0] - 3.5) * 3
-                            y: enter.height / 2 + (modelData[1] - 3.5) * 3
-                            width: 3
-                            height: 3
-                            color: tokens.background
-                        }
-                    }
-                    SequentialAnimation on opacity {
-                        running: root.busy
-                        loops: Animation.Infinite
-                        alwaysRunToEnd: true
-                        NumberAnimation { to: 0.15; duration: tokens.slow }
-                        NumberAnimation { to: 1; duration: tokens.slow }
-                    }
-                }
-            }
         }
 
         Text {
