@@ -1,4 +1,8 @@
-# ISO zusammensetzen
+# ISO holen und zusammensetzen
+
+Fertige ISOs stehen unter **Releases**. Gebaut werden sie mit dem Ablauf **ISO bauen** unter
+**Actions** („Run workflow"). Steht dort noch kein Release, hat dieser Ablauf noch nicht
+erfolgreich gebaut. Dann baust du das ISO [selbst](BAUEN.md), und das Zusammensetzen entfällt.
 
 GitHub erlaubt höchstens 2 GB pro Datei, deshalb ist das ISO aufgeteilt.
 Lade alle Dateien `leonos-amd64.iso.teil…` in denselben Ordner.
