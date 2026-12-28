@@ -125,7 +125,13 @@ Item {
     }
 
     // Das Hintergrundbild zeichnet kscreenlocker_greet. Auch auf einem hellen Foto bleibt die Schrift so lesbar.
-    Rectangle { anchors.fill: parent; color: Qt.alpha(tokens.background, 0.62) }
+    // Eigenes Bild statt des eingestellten Hintergrunds: dasselbe wie bei der Anmeldung
+    Image {
+        anchors.fill: parent
+        source: "file:///usr/share/leonos/weich.jpg"
+        fillMode: Image.PreserveAspectCrop
+    }
+    Rectangle { anchors.fill: parent; color: Qt.alpha(tokens.background, 0.35) }
     // Bei mehreren Bildschirmen tippt man dort, wo die Maus ist.
     HoverHandler {
         onHoveredChanged: if (hovered) {

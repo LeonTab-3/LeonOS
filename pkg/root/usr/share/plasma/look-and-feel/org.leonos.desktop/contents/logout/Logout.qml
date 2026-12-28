@@ -75,7 +75,7 @@ Item {
         }
     }
 
-    Rectangle { anchors.fill: parent; color: Qt.alpha(tokens.background, 0.86) }
+    Rectangle { anchors.fill: parent; color: Qt.alpha(tokens.background, 0.94) }
     MouseArea { anchors.fill: parent; onClicked: root.cancelRequested() }
     HoverHandler {
         property var start: null
