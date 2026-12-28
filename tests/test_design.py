@@ -169,3 +169,13 @@ def test_package_installs_what_the_screens_load():
     for path in ("leonos/zeichen/buchstabe.svg", "leonos/zeichen/blase.svg", "leonos/weich.jpg", "org.leonos.rahmen.so",
                  "org.kde.desktop.so", "wallpapers/"):
         assert path in package, path
+
+
+def test_tool_buttons_fit_into_the_flat_status_bar_of_the_file_manager():
+    """Mit mehr als 1 Pixel Rand oben und unten ist „… GiB frei“ in Dolphin abgeschnitten."""
+    import programme
+
+    for world in programme.WORLDS:
+        tool = programme.widgets(world)["PanelButtonTool"]
+        for side in ("top", "bottom"):
+            assert tool[f"frame.{side}"] + tool[f"text.margin.{side}"] <= 1

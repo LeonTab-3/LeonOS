@@ -232,7 +232,8 @@ def widgets(world: World) -> dict[str, dict[str, object]]:
             "indicator.size": 11, **colors, "text.shadow": False, "text.margin": True, **text(4, 10), "text.iconspacing": 6,
             "min_height": 32, "min_width": "+0.4font",
         },
-        "PanelButtonTool": {**frame(4, "tbutton"), **text(3, 5), "min_height": 30, "min_width": 30},
+        # Oben und unten schmal: Die Statusleiste von Dolphin ist flacher als ein Knopf und schnitte die Schrift ab.
+        "PanelButtonTool": {**frame(4, "tbutton"), **text(0, 5), "frame.top": 1, "frame.bottom": 1, "min_height": 30, "min_width": 30},
         "Dock": {"frame": False, "interior": False},
         "DockTitle": {"frame": False, "interior": False, "text.bold": True, "text.boldness": 2, "frame.expansion": 0},
         "IndicatorSpinBox": {**frame(4, "lineedit"), "min_height": 32},
