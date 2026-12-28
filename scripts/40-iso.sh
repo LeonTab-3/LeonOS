@@ -13,6 +13,7 @@ echo "$OS_NAME $OS_VERSION - Release amd64 ($(date -u +%Y%m%d))" > "$ISO/.disk/i
 sed -e "s/@OS_NAME@/$OS_NAME/g" "$REPO_ROOT/config/grub-live.cfg" > "$ISO/boot/grub/grub.cfg"
 cp -rT "$ROOTFS/boot/grub/themes/leonos" "$ISO/boot/grub/leonos"
 cp "$ROOTFS/usr/share/grub/unicode.pf2" "$ISO/boot/grub/fonts/unicode.pf2"
+cp "$ISO"/boot/grub/leonos/*.pf2 "$ISO/boot/grub/fonts/"
 
 # BIOS
 bios="$ROOTFS/usr/lib/grub/i386-pc"

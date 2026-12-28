@@ -38,6 +38,9 @@ Manrope überall, JetBrains Mono im Terminal. Große Zahlen sind leicht, gewähl
 - Der Fokus ist immer sichtbar, Bedienelemente sind mindestens 40 Punkte hoch.
 - Rückmeldungen dauern 140 ms, Wechsel 260 ms, größere Übergänge 620 ms.
 
+Mit Secure Boot erlaubt GRUB keine eigenen Schriften. Das Startmenü zeigt dann dasselbe Bild
+mit der Standardschrift von GRUB.
+
 ## Wo was liegt
 
 | Oberfläche | Ordner oder Datei |
