@@ -5,6 +5,8 @@ import QtQuick.Templates as T
 T.AbstractButton {
     id: choice
 
+    // Wofür die Auswahl steht. Ein Vorleser sagt dann "Sitzung: Plasma" statt nur "Plasma".
+    property string purpose: ""
     property var options: []
     property int current: -1
     // Der Kontoname steht größer und heller als die Nebensachen am unteren Rand.
@@ -13,10 +15,12 @@ T.AbstractButton {
 
     Tokens { id: tokens }
 
-    implicitWidth: label.implicitWidth + (arrow.visible ? 50 : 28)
+    // Lange Namen werden gekürzt, statt den Nachbarn zu überdecken.
+    property real widest: 400
+    implicitWidth: Math.min(widest, label.implicitWidth + (arrow.visible ? 18 : 14))
     implicitHeight: 44
     Accessible.role: Accessible.Button
-    Accessible.name: text
+    Accessible.name: purpose.length > 0 ? purpose + ": " + text : text
     Keys.onReturnPressed: click()
     Keys.onEnterPressed: click()
     onClicked: if (options.length > 0) list.open()
@@ -30,6 +34,8 @@ T.AbstractButton {
     contentItem: Text {
         id: label
         leftPadding: 14
+        rightPadding: arrow.visible ? 32 : 0
+        elide: Text.ElideRight
         text: choice.text
         color: choice.prominent || choice.hovered || choice.activeFocus ? tokens.text : tokens.muted
         font { family: tokens.family; pixelSize: choice.prominent ? 22 : 15 }
@@ -72,6 +78,7 @@ T.AbstractButton {
             model: choice.options
             focus: true
             interactive: false
+            keyNavigationEnabled: true
             delegate: T.ItemDelegate {
                 id: entry
                 required property int index
@@ -87,7 +94,11 @@ T.AbstractButton {
                     choice.chosen(index);
                     list.close();
                 }
-                background: Rectangle { color: entry.highlighted || entry.hovered ? tokens.line : "transparent" }
+                background: Rectangle {
+                    color: entry.highlighted || entry.hovered ? tokens.line : "transparent"
+                    border.width: entry.highlighted ? 2 : 0
+                    border.color: tokens.text
+                }
                 contentItem: Text {
                     leftPadding: 14
                     text: entry.text

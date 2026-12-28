@@ -35,7 +35,7 @@ Rectangle {
                 height: 42
                 color: current ? Branding.styleString(Branding.SidebarBackgroundCurrent) : "transparent"
                 Accessible.role: Accessible.ListItem
-                Accessible.name: display
+                Accessible.name: display + (current ? ", " + qsTr("aktuell") : done ? ", " + qsTr("erledigt") : "")
 
                 Rectangle {
                     x: 27

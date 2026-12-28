@@ -70,6 +70,7 @@ Item {
         function onInformationMessage(message) {
             root.busy = false;
             notice.text = message;
+            password.forceActiveFocus();
         }
     }
 
@@ -86,6 +87,7 @@ Item {
     }
 
     Mark {
+        visible: root.height >= 480
         x: root.edge - 3 * unit
         y: root.height * 0.08
         width: 48
@@ -95,7 +97,7 @@ Item {
 
     Column {
         x: root.edge
-        y: root.height * 0.24
+        y: Math.min(root.height * 0.24, form.y - height - 16)
         Text {
             id: clock
             x: -5
@@ -124,13 +126,15 @@ Item {
     Column {
         id: form
         x: root.edge
-        y: root.height * 0.53
+        // Auf niedrigen Bildschirmen rückt das Formular hoch, bevor es auf die untere Zeile stößt.
+        y: Math.min(root.height * 0.53, footer.y - height - 12)
         width: Math.min(400, root.width - 2 * root.edge)
         spacing: 14
 
         Choice {
             x: -14
             prominent: true
+            purpose: root.say("Konto", "Account")
             visible: root.userIndex >= 0
             text: users.objectAt(root.userIndex)?.title ?? ""
             options: users.count > 1 ? root.titles(users) : []
@@ -166,9 +170,17 @@ Item {
                 Accessible.name: root.say("Anmelden", "Log in")
                 onClicked: root.login()
                 Keys.onReturnPressed: root.login()
+                Keys.onEnterPressed: root.login()
                 background: Rectangle {
                     color: enter.down || enter.hovered || enter.activeFocus ? tokens.text : tokens.accent
                     Behavior on color { ColorAnimation { duration: tokens.fast } }
+                    // Fokus: dunkle Linie im hellen Feld
+                    Rectangle {
+                        anchors { fill: parent; margins: 4 }
+                        visible: enter.activeFocus
+                        color: "transparent"
+                        border { width: 2; color: tokens.background }
+                    }
                 }
                 // Pfeil aus Quadraten, beim Prüfen blinkt er wie ein Cursor
                 contentItem: Item {
@@ -212,11 +224,13 @@ Item {
     }
 
     Row {
+        id: footer
         x: root.edge - 14
         anchors { bottom: parent.bottom; bottomMargin: root.height * 0.06 }
         spacing: 4
 
         Choice {
+            purpose: root.say("Sitzung", "Session")
             text: sessions.objectAt(root.session)?.title ?? root.say("Sitzung", "Session")
             options: sessions.count > 1 ? root.titles(sessions) : []
             current: root.session
@@ -224,6 +238,7 @@ Item {
             onChosen: index => root.session = index
         }
         Choice {
+            purpose: root.say("Tastatur", "Keyboard")
             text: keyboard.layouts[keyboard.currentLayout] ? keyboard.layouts[keyboard.currentLayout].longName : ""
             options: keyboard.layouts.length > 1 ? keyboard.layouts.map(layout => layout.longName) : []
             current: keyboard.currentLayout

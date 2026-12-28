@@ -13,9 +13,13 @@ Presentation {
         ["Zurück ist immer möglich", "Vor jedem leon update entsteht ein Sicherungspunkt."],
     ]
 
+    property bool paused: false
+    // Die Leertaste blättert sonst auch dann, wenn die Pause-Taste den Fokus hat.
+    keyShortcutsEnabled: !pause.activeFocus
+
     Timer {
         interval: 12000
-        running: presentation.activatedInCalamares
+        running: presentation.activatedInCalamares && !presentation.paused
         repeat: true
         onTriggered: presentation.goToNextSlide()
     }
@@ -85,5 +89,36 @@ Presentation {
                 color: index === presentation.currentSlide ? "#8fe3ff" : "#232629"
             }
         }
+    }
+
+    // Wer länger liest, hält die Seiten an.
+    Item {
+        id: pause
+        x: 48 + presentation.pages.length * 14 + 6
+        anchors { bottom: parent.bottom; bottomMargin: 28 }
+        width: 32
+        height: 32
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: presentation.paused ? "Seiten weiterlaufen lassen" : "Seiten anhalten"
+        Accessible.onPressAction: toggle()
+        Keys.onSpacePressed: toggle()
+        Keys.onReturnPressed: toggle()
+        function toggle() { presentation.paused = !presentation.paused; }
+
+        Rectangle { anchors.fill: parent; color: "transparent"; border.width: pause.activeFocus ? 2 : 0; border.color: "#e6eef2" }
+        // Zwei Balken zum Anhalten, ein Dreieck aus Quadraten zum Weiterlaufen
+        Repeater {
+            model: presentation.paused ? [[0, 0, 5], [1, 1, 3], [2, 2, 1]] : [[0, 0, 5], [2, 0, 5]]
+            Rectangle {
+                required property var modelData
+                x: 11 + modelData[0] * 3
+                y: 9 + modelData[1] * 3
+                width: 3
+                height: modelData[2] * 3
+                color: area.containsMouse || pause.activeFocus ? "#e6eef2" : "#82929c"
+            }
+        }
+        MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: pause.toggle() }
     }
 }

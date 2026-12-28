@@ -23,7 +23,7 @@ T.TextField {
 
     background: Rectangle {
         color: tokens.raised
-        border.color: field.activeFocus ? tokens.accent : tokens.line
+        border.color: field.activeFocus ? tokens.accent : tokens.muted
         border.width: field.activeFocus ? 2 : 1
         Behavior on border.color { ColorAnimation { duration: tokens.fast } }
     }
@@ -42,7 +42,7 @@ T.TextField {
         color: tokens.accent
         visible: field.activeFocus
         SequentialAnimation on opacity {
-            running: field.activeFocus
+            running: field.activeFocus && Qt.styleHints.cursorFlashTime > 0
             loops: Animation.Infinite
             PauseAnimation { duration: 600 }
             PropertyAction { value: 0.15 }

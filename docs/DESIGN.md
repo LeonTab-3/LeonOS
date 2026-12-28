@@ -48,3 +48,13 @@ sind leicht, nur gewählte Einträge sind halbfett.
 | Installer | `pkg-live/root/etc/calamares/branding/leonos` |
 
 `tests/test_design.py` schlägt an, sobald eine Oberfläche eine fremde Farbe oder Schrift benutzt.
+
+## Bedienbar für alle
+
+- **Tastatur:** Jede Schaltfläche ist erreichbar und zeigt einen Rahmen, auf hellen Flächen einen dunklen.
+  Listen folgen den Pfeiltasten. `Strg+Alt+0` führt aus dem Terminal in die Startspalte.
+- **Vorleser:** Messwerte, laufende Terminals, die gewählte Farbe und die Schritte des Installers haben Text.
+- **Kleine Bildschirme:** Ab 960 × 540 Punkten passt alles. Unter 1200 Punkten Breite weichen die Messwerte
+  den Terminals, die Startspalte lässt sich dann rollen.
+- **Bewegung:** Sie steht still, wenn das System reduzierte Bewegung verlangt. Die Seiten im Installer haben eine Pause.
+- **Kontrast:** Text mindestens 4,5 zu 1, Ränder von Eingabefeldern mindestens 3 zu 1.
