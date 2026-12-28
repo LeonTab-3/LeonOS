@@ -34,15 +34,12 @@ prepare_stage "$REPO_ROOT/pkg" pkg
 log "Erzeuge Grafiken"
 python3 "$REPO_ROOT/assets/generate.py" "$art"
 share="$stage/usr/share"
-mkdir -p "$share/leonos" "$share/keyrings" "$share/icons/hicolor/scalable/apps"
+mkdir -p "$share/leonos" "$share/icons/hicolor/scalable/apps"
 cp "$art/logo.svg" "$share/icons/hicolor/scalable/apps/leonos.svg"
 rsvg-convert -w 220 "$art/logo.svg" -o "$share/plymouth/themes/leonos/logo.png"
 rsvg-convert -w 3840 "$art/wallpaper.svg" -o "$share/wallpapers/LeonOS/contents/images/3840x2160.png"
 rsvg-convert -w 1920 "$art/wallpaper.svg" -o "$share/leonos/grub-hintergrund.png"
 
-cp "$REPO_ROOT/config/keys/mozilla.gpg" "$share/keyrings/leonos-mozilla.gpg"
-cp "$REPO_ROOT/config/keys/claude-code.gpg" "$share/keyrings/leonos-claude-code.gpg"
-cp "$REPO_ROOT/config/keys/microsoft.gpg" "$share/keyrings/leonos-microsoft.gpg"
 cp "$REPO_ROOT/config/keys/flathub.flatpakrepo" "$share/flatpak/remotes.d/"
 
 [[ -x $BUILD_DIR/bin/leonos-zentrale ]] || die "Die Zentrale fehlt. Erst scripts/15-zentrale.sh ausführen."
@@ -76,3 +73,11 @@ live="$BUILD_DIR/pkg-live"
 prepare_stage "$REPO_ROOT/pkg-live" pkg-live
 cp "$share/plymouth/themes/leonos/logo.png" "$live/etc/calamares/branding/leonos/logo.png"
 build_deb "$live" leonos-live
+
+sources="$BUILD_DIR/pkg-quellen"
+prepare_stage "$REPO_ROOT/pkg-quellen" pkg-quellen
+mkdir -p "$sources/usr/share/keyrings"
+for key in mozilla claude-code microsoft; do
+  cp "$REPO_ROOT/config/keys/$key.gpg" "$sources/usr/share/keyrings/leonos-$key.gpg"
+done
+build_deb "$sources" leonos-quellen

@@ -38,8 +38,8 @@ echo "$OS_ID" > "$ROOTFS/etc/hostname"
 printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1 localhost ip6-localhost ip6-loopback\n' "$OS_ID" > "$ROOTFS/etc/hosts"
 
 log "Installiere die LeonOS-Pakete"
-cp "$OUT_DIR"/leonos-{desktop,live}_"$OS_VERSION"_amd64.deb "$ROOTFS/run/"
-# Die Paketquellen kommen ab jetzt aus leonos-desktop.
+cp "$OUT_DIR"/leonos-{quellen,desktop,live}_"$OS_VERSION"_amd64.deb "$ROOTFS/run/"
+# Die Paketquellen kommen ab jetzt aus leonos-quellen.
 rm -f "${ROOTFS:?}/etc/apt/sources.list" "${ROOTFS:?}"/etc/apt/sources.list.d/0000*
 in_chroot sh -c 'dpkg --force-confnew -i /run/leonos-*.deb'
 

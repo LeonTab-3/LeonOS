@@ -130,3 +130,37 @@ def test_missing_file_is_rejected(tmp_path, make_system):
 
 def test_every_known_kind_has_a_handler():
     assert set(opener.HANDLERS) == set(Kind) - {Kind.UNKNOWN}
+
+
+@pytest.mark.parametrize("kind", [Kind.WINDOWS_EXE, Kind.WINDOWS_MSI, Kind.FLATPAKREF, Kind.FLATPAK_BUNDLE])
+def test_downloaded_programs_never_start_without_consent(file, make_system, kind):
+    system = make_system(confirm=False, programs={"wine"})
+    assert opener.open_file(file, system, kind=kind) == opener.CANCELLED
+    assert system.commands == []
+
+
+def test_windows_program_asks_only_once(file, make_system, monkeypatch):
+    marks = {}
+    monkeypatch.setattr(opener.os, "setxattr", lambda path, name, value: marks.update({name: value}))
+    monkeypatch.setattr(opener.os, "getxattr", lambda path, name: marks[name])
+    marks[opener.TRUST_ATTRIBUTE] = b""
+    first, second = make_system(programs={"wine"}), make_system(programs={"wine"})
+    opener.open_file(file, first, kind=Kind.WINDOWS_EXE)
+    opener.open_file(file, second, kind=Kind.WINDOWS_EXE)
+    assert (len(first.questions), len(second.questions)) == (1, 0)
+
+
+def test_changed_windows_program_asks_again(file, make_system, monkeypatch):
+    monkeypatch.setattr(opener.os, "getxattr", lambda path, name: b"1:1")
+    system = make_system(programs={"wine"})
+    opener.open_file(file, system, kind=Kind.WINDOWS_EXE)
+    assert len(system.questions) == 1
+
+
+def test_file_system_without_attributes_still_works(file, make_system, monkeypatch):
+    def unsupported(*_arguments):
+        raise OSError("nicht unterstützt")
+
+    monkeypatch.setattr(opener.os, "getxattr", unsupported)
+    monkeypatch.setattr(opener.os, "setxattr", unsupported)
+    assert opener.open_file(file, make_system(programs={"wine"}), kind=Kind.WINDOWS_EXE) == 0

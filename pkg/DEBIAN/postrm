@@ -1,6 +1,6 @@
 #!/bin/sh
 set -e
-if [ "$1" = remove ] || [ "$1" = disappear ]; then
+if [ "$1" = remove ] || [ "$1" = disappear ] || [ "$1" = abort-install ]; then
   for file in /usr/lib/os-release /etc/lsb-release /etc/issue /etc/issue.net; do
     dpkg-divert --package leonos-desktop --remove --rename --divert "$file.ubuntu" "$file" >/dev/null
   done

@@ -1,0 +1,11 @@
+Package: leonos-quellen
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Leon Tabasco <182363662+LeonTab-3@users.noreply.github.com>
+Section: admin
+Priority: important
+Protected: yes
+Depends: ubuntu-keyring
+Description: Paketquellen und Signaturschlüssel von LeonOS
+ Eigenes Paket ohne Abhängigkeit zur Oberfläche: Auch wenn jemand Teile des
+ Desktops entfernt, bekommt das System weiter Sicherheitsupdates.

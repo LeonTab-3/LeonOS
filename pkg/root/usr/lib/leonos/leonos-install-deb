@@ -16,4 +16,5 @@ dpkg-deb --info "$work/paket.deb" >/dev/null || { echo "Das ist kein gültiges .
 chmod 0755 "$work"
 chmod 0644 "$work/paket.deb"
 apt-get update || echo "Paketlisten nicht aktualisiert, versuche es trotzdem." >&2
-apt-get install -y "$work/paket.deb"
+# Ein fremdes Paket darf keine vorhandenen Programme verdrängen.
+apt-get install -y --no-remove "$work/paket.deb"

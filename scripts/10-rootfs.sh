@@ -11,7 +11,7 @@ mkdir -p "$BUILD_DIR"
 # Ubuntus "firefox" ist nur ein Snap-Platzhalter mit höherer Epoche:
 # ohne Pin würde apt ihn dem echten Paket von Mozilla vorziehen.
 prefs="$BUILD_DIR/apt-preferences"
-cp "$REPO_ROOT/pkg/root/etc/apt/preferences.d/leonos" "$prefs"
+cp "$REPO_ROOT/pkg-quellen/root/etc/apt/preferences.d/leonos" "$prefs"
 
 # Grundpakete nur von Ubuntu: Fremde Quellen stufen eigene Pakete teils als "required" ein.
 ubuntu_basics='?narrow(?origin(^Ubuntu$),?architecture(amd64),?or(?priority(required),?priority(important)))'

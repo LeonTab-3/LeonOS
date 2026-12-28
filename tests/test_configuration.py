@@ -9,6 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 SYSTEM = ROOT / "pkg/root"
+SOURCES = ROOT / "pkg-quellen/root/etc/apt/sources.list.d"
 LISTS = sorted((ROOT / "config/packages").glob("*.list"))
 
 
@@ -53,14 +54,14 @@ def test_every_program_type_opens_with_leonos():
 
 def test_every_signed_source_has_its_key():
     script = (ROOT / "scripts/20-package.sh").read_text()
-    for source in (SYSTEM / "etc/apt/sources.list.d").glob("*.sources"):
+    for source in SOURCES.glob("*.sources"):
         for key in re.findall(r"^Signed-By: .*/(leonos-.*\.gpg)$", source.read_text(), re.MULTILINE):
-            assert key in script
+            assert key.removeprefix("leonos-").removesuffix(".gpg") in script
             assert (ROOT / "config/keys" / key.removeprefix("leonos-")).stat().st_size > 0
 
 
 def test_every_source_is_signed():
-    for source in (SYSTEM / "etc/apt/sources.list.d").glob("*.sources"):
+    for source in SOURCES.glob("*.sources"):
         text = source.read_text()
         assert text.count("Types:") == text.count("Signed-By:")
 
@@ -91,3 +92,17 @@ def test_installer_uses_subvolumes_required_by_timeshift():
     mount = (ROOT / "pkg-live/root/etc/calamares/modules/mount.conf").read_text()
     assert "subvolume: /@ }" in mount
     assert "subvolume: /@home }" in mount
+
+
+def test_foreign_packages_cannot_remove_system_programs():
+    assert "--no-remove" in (SYSTEM / "usr/lib/leonos/leonos-install-deb").read_text()
+
+
+def test_sources_survive_removal_of_the_desktop():
+    control = (ROOT / "pkg-quellen/DEBIAN/control").read_text()
+    assert "Protected: yes" in control
+    assert "leonos-desktop" not in control
+
+
+def test_failed_installation_restores_system_identity():
+    assert "abort-install" in (ROOT / "pkg/DEBIAN/postrm").read_text()

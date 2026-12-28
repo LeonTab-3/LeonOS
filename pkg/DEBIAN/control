@@ -4,7 +4,7 @@ Architecture: amd64
 Maintainer: Leon Tabasco <182363662+LeonTab-3@users.noreply.github.com>
 Section: metapackages
 Priority: optional
-Depends: python3, kdialog, konsole, wine, flatpak, distrobox, 7zip, plymouth, pkexec, sddm-theme-breeze, fonts-inter, fonts-jetbrains-mono, libqtermwidget6-2, liblayershellqtinterface6, zsh
+Depends: leonos-quellen, python3, kdialog, konsole, wine, flatpak, distrobox, 7zip, plymouth, pkexec, sddm-theme-breeze, fonts-inter, fonts-jetbrains-mono, libqtermwidget6-2, liblayershellqtinterface6, zsh
 Recommends: claude-code, powershell, gamemode, timeshift, power-profiles-daemon
 Description: Oberfläche, Werkzeuge und Systemeinstellungen von LeonOS
  Enthält den Befehl "leon", den universellen App-Öffner, das Design und die

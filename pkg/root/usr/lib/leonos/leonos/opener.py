@@ -1,5 +1,6 @@
 """Öffnet Programmdateien aus der Windows-, Linux- und Mac-Welt."""
 
+import os
 import re
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from leonos.filetypes import Kind, detect
 CANCELLED = 130
 DEB_HELPER = "/usr/lib/leonos/leonos-install-deb"
 MAX_SUGGESTIONS = 8
+TRUST_ATTRIBUTE = "user.leonos.vertraut"
 
 FEDORA_BOX = "leon-fedora"
 FEDORA_IMAGE = "registry.fedoraproject.org/fedora-toolbox:latest"
@@ -21,10 +23,45 @@ done
 """
 
 
+def _fingerprint(path: Path) -> bytes:
+    details = path.stat()
+    return f"{details.st_mtime_ns}:{details.st_size}".encode()
+
+
+def _is_trusted(path: Path) -> bool:
+    try:
+        return os.getxattr(path, TRUST_ATTRIBUTE) == _fingerprint(path)
+    except OSError:
+        return False
+
+
+def _remember_trust(path: Path) -> None:
+    try:
+        os.setxattr(path, TRUST_ATTRIBUTE, _fingerprint(path))
+    except OSError:
+        pass  # Etwa auf USB-Sticks mit FAT: Dann wird beim nächsten Mal erneut gefragt.
+
+
+def _confirm_program(path: Path, system) -> bool:
+    """Fragt einmal je Datei, danach erst wieder, wenn sie sich geändert hat."""
+    if _is_trusted(path):
+        return True
+    question = (
+        f"„{path.name}“ ist ein Programm und darf auf deine Dateien zugreifen.\n"
+        "Starte es nur, wenn du der Quelle vertraust."
+    )
+    if not system.confirm(question):
+        return False
+    _remember_trust(path)
+    return True
+
+
 def _run_windows(system, path: Path, arguments) -> int:
     if not system.has("wine"):
         system.error("Wine fehlt. Installiere es mit: sudo apt install wine wine32:i386")
         return 1
+    if not _confirm_program(path, system):
+        return CANCELLED
     booster = ["gamemoderun"] if system.has("gamemoderun") else []
     return system.run([*booster, "wine", *arguments], cwd=path.parent)
 
@@ -74,22 +111,28 @@ def open_rpm(path: Path, system) -> int:
 
 
 def open_executable(path: Path, system) -> int:
-    question = (
-        f"„{path.name}“ ist ein Programm und darf auf deine Dateien zugreifen.\n"
-        "Starte es nur, wenn du der Quelle vertraust."
-    )
-    if not system.confirm(question):
+    if not _confirm_program(path, system):
         return CANCELLED
     path.chmod(path.stat().st_mode | 0o100)
     return system.run([str(path)], cwd=path.parent)
 
 
+def _open_flatpak(path: Path, system, flag: str) -> int:
+    question = (
+        f"„{path.name}“ installiert eine App aus einer Quelle, die LeonOS nicht geprüft hat.\n"
+        "Installiere sie nur, wenn du der Quelle vertraust."
+    )
+    if not system.confirm(question):
+        return CANCELLED
+    return _install(system, path, ["flatpak", "install", "-y", flag, str(path)])
+
+
 def open_flatpakref(path: Path, system) -> int:
-    return _install(system, path, ["flatpak", "install", "-y", "--from", str(path)])
+    return _open_flatpak(path, system, "--from")
 
 
 def open_flatpak_bundle(path: Path, system) -> int:
-    return _install(system, path, ["flatpak", "install", "-y", "--bundle", str(path)])
+    return _open_flatpak(path, system, "--bundle")
 
 
 def mac_app_name(path: Path, system) -> str:
