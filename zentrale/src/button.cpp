@@ -22,11 +22,11 @@ double Button::glow() const
     return m_glow.currentValue().toDouble();
 }
 
-void Button::paintFocus(QPainter &painter) const
+void Button::paintFocus(QPainter &painter, const QColor &ring) const
 {
     if (hasFocus()) {
         painter.setBrush(Qt::NoBrush);
-        painter.setPen(QPen(Theme::instance().palette().text, 2));
+        painter.setPen(QPen(ring, 2));
         painter.drawRect(rect().adjusted(1, 1, -1, -1));
     }
 }

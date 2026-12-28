@@ -1,6 +1,7 @@
 #include "button.h"
 #include "dissolve.h"
 #include "gauges.h"
+#include "header.h"
 #include "launcher.h"
 #include "terminals.h"
 #include "theme.h"
@@ -9,8 +10,11 @@
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QLabel>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -54,6 +58,17 @@ private Q_SLOTS:
         terminals.open(1);
         QTRY_COMPARE_WITH_TIMEOUT(terminals.current(), 0, 5000);
         QCOMPARE(terminals.runningCount(), 1);
+    }
+
+    void finishedTerminalDoesNotPullTheUserBack()
+    {
+        Terminals terminals({shells.first(), shells.last(), {QStringLiteral("C"), QStringLiteral("/gibt/es/nicht"), {}, {}}});
+        terminals.show();
+        terminals.open(1);
+        QTRY_COMPARE_WITH_TIMEOUT(terminals.runningCount(), 0, 5000);
+        terminals.open(2);
+        QTest::qWait(700);
+        QCOMPARE(terminals.current(), 2);
     }
 
     void everyWorldHasATerminal()
@@ -147,6 +162,105 @@ private Q_SLOTS:
             QVERIFY2(!button->text().isEmpty() || !button->accessibleName().isEmpty(), button->metaObject()->className());
             QVERIFY2(button->height() >= 40 && button->width() >= 40, button->metaObject()->className());
         }
+    }
+
+    // Ein Notebook mit 1920 × 1080 und 200 % hat 960 × 540 Punkte, davon gehen 44 an die Leiste.
+    void everythingIsReachableOnSmallScreens()
+    {
+        for (const QSize size : {QSize(960, 496), QSize(1024, 724), QSize(1366, 724), QSize(1920, 1036)}) {
+            Window window(shells);
+            window.resize(size);
+            window.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&window));
+            QCOMPARE(window.size(), size);
+            for (Button *button : window.findChildren<Button *>()) {
+                for (QWidget *parent = button->parentWidget(); parent; parent = parent->parentWidget()) {
+                    if (auto *scroll = qobject_cast<QScrollArea *>(parent)) {
+                        scroll->ensureWidgetVisible(button, 0, 0);
+                    }
+                }
+                const QRect visible = button->visibleRegion().boundingRect();
+                QVERIFY2(visible.size() == button->size(),
+                         qPrintable(QStringLiteral("%1 bei %2×%3").arg(button->text() + button->accessibleName()).arg(size.width()).arg(size.height())));
+            }
+            QVERIFY(window.terminals()->width() >= 560);
+            // Verborgene Zeilen verrät eine Rolleiste, sonst stört sie nur.
+            const auto *bar = window.findChild<Launcher *>()->findChild<QScrollArea *>()->verticalScrollBar();
+            QCOMPARE(bar->isVisible(), size.height() < 600);
+        }
+    }
+
+    void focusRingIsVisibleOnFilledButtons()
+    {
+        LaunchButton button({Icon::Install, QStringLiteral("LeonOS installieren"), {}, QStringLiteral("x"), {}, true});
+        button.resize(264, 48);
+        button.show();
+        button.activateWindow();
+        button.setFocus();
+        QTRY_VERIFY(button.hasFocus());
+        QTest::qWait(300);
+        const QImage image = button.grab().toImage();
+        QCOMPARE(image.pixelColor(1, 24), Theme::instance().palette().background);
+        QCOMPARE(image.pixelColor(6, 5), Theme::instance().palette().text);
+    }
+
+    void screenReadersHearValuesAndStates()
+    {
+        CoreMap map;
+        map.addSample({0.5, 0.1});
+        QVERIFY(map.accessibleName().contains(QStringLiteral("30 %")));
+        UsageList usages;
+        usages.setUsages({{QStringLiteral("Festplatte"), 1024, 2048}});
+        QVERIFY(usages.accessibleDescription().contains(QStringLiteral("Festplatte 1 MB von 2 MB")));
+        ProcessList processes;
+        processes.setProcesses({{7, QStringLiteral("firefox"), 2048}});
+        QVERIFY(processes.accessibleDescription().contains(QStringLiteral("firefox 2 MB")));
+
+        Terminals terminals(shells);
+        terminals.open(0);
+        const auto tabs = terminals.findChildren<QPushButton *>();
+        QCOMPARE(tabs[0]->accessibleDescription(), QStringLiteral("läuft"));
+        QVERIFY(tabs[1]->accessibleDescription().isEmpty());
+
+        Header header;
+        const auto swatches = header.findChildren<Swatch *>();
+        QVERIFY(swatches[0]->isChecked());
+        swatches[1]->click();
+        QVERIFY(swatches[1]->isChecked() && !swatches[0]->isChecked());
+        Theme::instance().select(0);
+        QVERIFY(swatches[0]->isChecked() && !swatches[1]->isChecked());
+    }
+
+    void failedStartIsExplained()
+    {
+        Window window(shells);
+        window.showStartFailure(QStringLiteral("firefox"));
+        const auto boxes = window.findChildren<QMessageBox *>();
+        QCOMPARE(boxes.size(), 1);
+        QVERIFY(boxes.first()->text().contains(QStringLiteral("firefox")));
+        boxes.first()->close();
+    }
+
+    void closingTheDesktopKeepsTheTerminals()
+    {
+        Window window(shells);
+        window.show();
+        QSignalSpy dismissed(&window, &Window::dismissed);
+        window.close();
+        QCOMPARE(dismissed.size(), 1);
+        QCOMPARE(window.terminals()->runningCount(), 1);
+        window.show();
+        QVERIFY(window.isVisible());
+    }
+
+    void onlyFilesPromiseToOpen()
+    {
+        Window window(shells);
+        QMimeData link;
+        link.setUrls({QUrl(QStringLiteral("https://example.org/x"))});
+        QDragEnterEvent enter(QPoint(5, 5), Qt::CopyAction, &link, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&window, &enter);
+        QVERIFY(!enter.isAccepted());
     }
 
     void launcherButtonsRequestTheirProgram()

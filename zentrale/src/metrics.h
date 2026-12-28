@@ -38,7 +38,8 @@ struct Battery {
 QList<CpuTimes> parseCpu(const QByteArray &stat);
 double load(const CpuTimes &before, const CpuTimes &after);
 Memory parseMemory(const QByteArray &meminfo);
-Traffic parseTraffic(const QByteArray &netDev);
+// Zählt nur die genannten Geräte, ohne Angabe alle außer der Schleife "lo".
+Traffic parseTraffic(const QByteArray &netDev, const QList<QByteArray> &devices = {});
 Process parseProcess(int pid, const QByteArray &status);
 
 // Takt des schnellsten Kerns in MHz, 0 wenn unbekannt.
@@ -46,7 +47,10 @@ double parseClock(const QByteArray &cpuinfo);
 
 QByteArray readFile(const QString &path);
 QList<Process> largestProcesses(int count);
+// Echte Netzwerkkarten. VPN und Container laufen über sie und würden sonst doppelt zählen.
+QList<QByteArray> networkCards(const QString &folder = QStringLiteral("/sys/class/net"));
 std::optional<int> temperature(const QString &folder = QStringLiteral("/sys/class/hwmon"));
+// Ladestand aller Akkus zusammen, manche Notebooks haben zwei.
 std::optional<Battery> battery(const QString &folder = QStringLiteral("/sys/class/power_supply"));
 QString formatUptime(const QByteArray &uptime);
 QString formatRate(double bytesPerSecond);

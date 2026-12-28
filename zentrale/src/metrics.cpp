@@ -66,12 +66,13 @@ Memory parseMemory(const QByteArray &meminfo)
     return {total - std::min(available, total), total};
 }
 
-Traffic parseTraffic(const QByteArray &netDev)
+Traffic parseTraffic(const QByteArray &netDev, const QList<QByteArray> &devices)
 {
     Traffic sum;
     for (const QByteArray &line : netDev.split('\n')) {
         const int colon = line.indexOf(':');
-        if (colon < 0 || line.left(colon).trimmed() == "lo") {
+        const QByteArray device = line.left(colon).trimmed();
+        if (colon < 0 || device == "lo" || (!devices.isEmpty() && !devices.contains(device))) {
             continue;
         }
         const QList<QByteArray> fields = line.mid(colon + 1).simplified().split(' ');
@@ -130,6 +131,17 @@ QList<Process> largestProcesses(int count)
     return {all.begin(), end};
 }
 
+QList<QByteArray> networkCards(const QString &folder)
+{
+    QList<QByteArray> cards;
+    for (const QString &name : QDir(folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (QFile::exists(QStringLiteral("%1/%2/device").arg(folder, name))) {
+            cards.append(name.toUtf8());
+        }
+    }
+    return cards;
+}
+
 std::optional<int> temperature(const QString &folder)
 {
     static const QList<QByteArray> processorSensors = {"coretemp", "k10temp", "zenpower"};
@@ -148,17 +160,23 @@ std::optional<int> temperature(const QString &folder)
 
 std::optional<Battery> battery(const QString &folder)
 {
-    const QStringList found = QDir(folder).entryList({QStringLiteral("BAT*")}, QDir::Dirs);
-    if (found.isEmpty()) {
+    int sum = 0;
+    int count = 0;
+    bool discharging = false;
+    for (const QString &entry : QDir(folder).entryList({QStringLiteral("BAT*")}, QDir::Dirs)) {
+        const QString path = QStringLiteral("%1/%2/").arg(folder, entry);
+        bool isNumber = false;
+        const int percent = readFile(path + QStringLiteral("capacity")).trimmed().toInt(&isNumber);
+        if (isNumber) {
+            sum += percent;
+            ++count;
+            discharging |= readFile(path + QStringLiteral("status")).trimmed() == "Discharging";
+        }
+    }
+    if (count == 0) {
         return std::nullopt;
     }
-    const QString path = folder + QLatin1Char('/') + found.first();
-    bool isNumber = false;
-    const int percent = readFile(path + QStringLiteral("/capacity")).trimmed().toInt(&isNumber);
-    if (!isNumber) {
-        return std::nullopt;
-    }
-    return Battery{percent, readFile(path + QStringLiteral("/status")).trimmed() == "Discharging"};
+    return Battery{qRound(double(sum) / count), discharging};
 }
 
 QString formatUptime(const QByteArray &uptime)

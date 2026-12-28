@@ -11,6 +11,8 @@ constexpr int barHeight = 48;
 constexpr int padding = 18;
 constexpr int markerHeight = 2;
 constexpr int dot = 5;
+constexpr int narrowest = 60;
+constexpr int hintMargin = 20;
 }
 
 Tab::Tab(const QString &title, QWidget *parent)
@@ -18,11 +20,13 @@ Tab::Tab(const QString &title, QWidget *parent)
 {
     setCheckable(true);
     setAutoExclusive(true);
+    setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
 }
 
 void Tab::setRunning(bool running)
 {
     m_running = running;
+    setAccessibleDescription(running ? QStringLiteral("läuft") : QString());
     update();
 }
 
@@ -30,6 +34,11 @@ QSize Tab::sizeHint() const
 {
     // Breite der fetten Schrift, damit beim Umschalten nichts springt
     return {QFontMetrics(Theme::font(15, QFont::DemiBold)).horizontalAdvance(text()) + 2 * padding + dot + 8, barHeight};
+}
+
+QSize Tab::minimumSizeHint() const
+{
+    return {narrowest, barHeight};
 }
 
 void Tab::paintEvent(QPaintEvent *)
@@ -42,8 +51,9 @@ void Tab::paintEvent(QPaintEvent *)
     }
     painter.setFont(Theme::font(15, isChecked() ? QFont::DemiBold : QFont::Normal));
     painter.setPen(isChecked() ? colors.text : Theme::mix(colors.muted, colors.text, glow()));
-    painter.drawText(QRect(padding + dot + 8, 0, width(), 2 * middle), Qt::AlignVCenter | Qt::AlignLeft, text());
-    paintFocus(painter);
+    const QRect line = QRect(0, 0, width(), 2 * middle).adjusted(padding + dot + 8, 0, -padding / 2, 0);
+    painter.drawText(line, Qt::AlignVCenter | Qt::AlignLeft, painter.fontMetrics().elidedText(text(), Qt::ElideRight, line.width()));
+    paintFocus(painter, colors.text);
 }
 
 TabBar::TabBar(const QStringList &titles, QWidget *parent)
@@ -112,6 +122,14 @@ void TabBar::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
     painter.fillRect(0, height() - 1, width(), 1, Theme::instance().line());
+    // Ohne Hinweis findet niemand aus dem Terminal zurück, dort gehört die Tabulatortaste dem Programm.
+    const QString hint = QStringLiteral("Strg+Alt+0  Startspalte     1 bis %1  Terminal").arg(m_tabs.size());
+    painter.setFont(Theme::font(12));
+    const int free = width() - m_tabs.last()->geometry().right() - 2 * hintMargin;
+    if (painter.fontMetrics().horizontalAdvance(hint) <= free) {
+        painter.setPen(Theme::instance().palette().muted);
+        painter.drawText(rect().adjusted(0, 0, -hintMargin, -markerHeight), Qt::AlignVCenter | Qt::AlignRight, hint);
+    }
     if (m_current >= 0) {
         painter.fillRect(m_marker.currentValue().toRect(), Theme::instance().palette().accent);
     }

@@ -154,7 +154,12 @@ void Terminals::close(int index)
     terminal->deleteLater();
     if (wasVisible) {
         // Kurze Pause, damit ein sofort scheiterndes Programm keine Endlosschleife auslöst.
-        QTimer::singleShot(500, this, [this] { open(0); });
+        // Wer in der Zeit selbst weitergegangen ist, bleibt, wo er ist.
+        QTimer::singleShot(500, this, [this, index] {
+            if (current() == index && !m_running.contains(index)) {
+                open(0);
+            }
+        });
     }
 }
 

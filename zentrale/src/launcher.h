@@ -72,6 +72,7 @@ Q_SIGNALS:
     void dismissed();
 
 private:
+    QWidget *createRows();
     LaunchButton *createButton(const LaunchItem &item);
     void chooseProgramFile();
 

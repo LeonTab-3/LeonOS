@@ -48,6 +48,24 @@ private Q_SLOTS:
         QCOMPARE(traffic.sent, 55u);
     }
 
+    void trafficThroughATunnelCountsOnce()
+    {
+        // Dieselben Bytes laufen durch das VPN und durch die Netzwerkkarte.
+        const QByteArray table = " wlan0: 100 0 0 0 0 0 0 0 50 0\n  tun0: 90 0 0 0 0 0 0 0 40 0\n";
+        QCOMPARE(parseTraffic(table, {QByteArrayLiteral("wlan0")}).received, 100u);
+        QCOMPARE(parseTraffic(table, {QByteArrayLiteral("wlan0")}).sent, 50u);
+        // Ohne bekannte Netzwerkkarte zählt alles, damit die Anzeige nicht tot ist.
+        QCOMPARE(parseTraffic(table, {}).received, 190u);
+    }
+
+    void networkCardsAreTheOnesWithADevice()
+    {
+        const QTemporaryDir folder;
+        QVERIFY(QDir(folder.path()).mkpath(QStringLiteral("wlan0/device")));
+        QVERIFY(QDir(folder.path()).mkpath(QStringLiteral("tun0")));
+        QCOMPARE(networkCards(folder.path()), QList<QByteArray>({QByteArrayLiteral("wlan0")}));
+    }
+
     void processReadsNameAndMemory()
     {
         const auto process = parseProcess(7, "Name:\tfirefox\nVmRSS:\t  2048 kB\n");
@@ -103,6 +121,24 @@ private Q_SLOTS:
         status.write("Discharging\n");
         status.close();
         QVERIFY(battery(folder.path())->discharging);
+    }
+
+    void twoBatteriesCountTogether()
+    {
+        const QTemporaryDir folder;
+        const auto write = [&folder](const QString &path, const QByteArray &text) {
+            QDir(folder.path()).mkpath(QFileInfo(path).path());
+            QFile file(folder.filePath(path));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        write(QStringLiteral("BAT0/capacity"), "80\n");
+        write(QStringLiteral("BAT0/status"), "Not charging\n");
+        write(QStringLiteral("BAT1/capacity"), "41\n");
+        write(QStringLiteral("BAT1/status"), "Discharging\n");
+        const auto both = battery(folder.path());
+        QVERIFY(both && both->discharging);
+        QCOMPARE(both->percent, 61);
     }
 
     void uptimeIsShort()

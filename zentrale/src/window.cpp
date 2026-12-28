@@ -9,22 +9,27 @@
 #include "terminals.h"
 #include "theme.h"
 
+#include <QCloseEvent>
 #include <QDragEnterEvent>
 #include <QHBoxLayout>
 #include <QLocale>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
 #include <QShortcut>
 #include <QStorageInfo>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <QWindow>
 
+#include <algorithm>
 #include <numeric>
 
 namespace {
 constexpr int refreshInterval = 1000;
 constexpr int launcherWidth = 264;
 constexpr int gaugeWidth = 340;
+constexpr int roomForGauges = 1200;
 constexpr double megahertzPerGigahertz = 1000;
 
 // Senkrechte Haarlinie zwischen zwei Spalten
@@ -56,8 +61,7 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
     columns->addWidget(m_launcher);
     columns->addWidget(new Divider);
     columns->addWidget(m_terminals, 1);
-    columns->addWidget(new Divider);
-    columns->addWidget(createGauges());
+    columns->addWidget(m_gauges = createGauges());
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -94,10 +98,14 @@ Terminals *Window::terminals() const
 QWidget *Window::createGauges()
 {
     auto *column = new QWidget;
-    column->setFixedWidth(gaugeWidth);
-    auto *layout = new QVBoxLayout(column);
-    layout->setContentsMargins(0, 0, 0, 0);
+    column->setFixedWidth(gaugeWidth + 1);
+    auto *frame = new QHBoxLayout(column);
+    frame->setContentsMargins(0, 0, 0, 0);
+    frame->setSpacing(0);
+    frame->addWidget(new Divider);
+    auto *layout = new QVBoxLayout;
     layout->setSpacing(0);
+    frame->addLayout(layout, 1);
     m_cores = new CoreMap;
     m_usages = new UsageList;
     m_network = new NetworkGraph;
@@ -109,13 +117,36 @@ QWidget *Window::createGauges()
     return column;
 }
 
+// Hinter einem Spiel oder Film sieht die Zentrale niemand.
+bool Window::isCovered() const
+{
+    return isVisible() && windowHandle() && !windowHandle()->isExposed();
+}
+
 void Window::refresh()
+{
+    // Der Verlauf braucht jede Sekunde einen Wert, alles andere nur, wenn jemand hinsieht.
+    refreshProcessor();
+    refreshNetwork();
+    if (!isCovered()) {
+        refreshDetails();
+    }
+}
+
+void Window::refreshDetails()
 {
     m_header->refresh();
     const auto battery = metrics::battery();
     m_launcher->pulse()->setSaving(battery && battery->discharging);
-    refreshProcessor();
-    refreshNetwork();
+
+    QStringList details = {QStringLiteral("%1 Kerne").arg(m_lastCpu.size())};
+    if (const double clock = metrics::parseClock(metrics::readFile(QStringLiteral("/proc/cpuinfo"))); clock > 0) {
+        details.append(QLocale().toString(clock / megahertzPerGigahertz, 'f', 1) + QStringLiteral(" GHz"));
+    }
+    if (const auto celsius = metrics::temperature()) {
+        details.append(QStringLiteral("%1 °C").arg(*celsius));
+    }
+    m_cores->setDetail(details.join(QStringLiteral("   ")));
 
     const metrics::Memory memory = metrics::parseMemory(metrics::readFile(QStringLiteral("/proc/meminfo")));
     const QStorageInfo disk(QStringLiteral("/"));
@@ -137,20 +168,11 @@ void Window::refreshProcessor()
     if (!loads.isEmpty()) {
         m_launcher->pulse()->setLoad(std::accumulate(loads.begin(), loads.end(), 0.0) / double(loads.size()));
     }
-
-    QStringList details = {QStringLiteral("%1 Kerne").arg(cpu.size())};
-    if (const double clock = metrics::parseClock(metrics::readFile(QStringLiteral("/proc/cpuinfo"))); clock > 0) {
-        details.append(QLocale().toString(clock / megahertzPerGigahertz, 'f', 1) + QStringLiteral(" GHz"));
-    }
-    if (const auto celsius = metrics::temperature()) {
-        details.append(QStringLiteral("%1 °C").arg(*celsius));
-    }
-    m_cores->setDetail(details.join(QStringLiteral("   ")));
 }
 
 void Window::refreshNetwork()
 {
-    const metrics::Traffic traffic = metrics::parseTraffic(metrics::readFile(QStringLiteral("/proc/net/dev")));
+    const metrics::Traffic traffic = metrics::parseTraffic(metrics::readFile(QStringLiteral("/proc/net/dev")), metrics::networkCards());
     if (m_sinceSample.isValid() && m_sinceSample.elapsed() > 0) {
         const double seconds = double(m_sinceSample.elapsed()) / 1000;
         // Zähler springen zurück, wenn ein Netzwerkgerät verschwindet.
@@ -181,9 +203,32 @@ void Window::showEvent(QShowEvent *event)
     new Dissolve(cover, this);
 }
 
+void Window::closeEvent(QCloseEvent *event)
+{
+    QWidget::closeEvent(event);
+    Q_EMIT dismissed();
+}
+
+void Window::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    // Auf schmalen Bildschirmen gehört der Platz den Terminals.
+    m_gauges->setVisible(width() >= roomForGauges);
+}
+
+void Window::showStartFailure(const QString &program)
+{
+    auto *box = new QMessageBox(QMessageBox::Warning, windowTitle(),
+                                QStringLiteral("„%1“ lässt sich nicht starten. Vielleicht wurde das Programm entfernt.").arg(program),
+                                QMessageBox::Ok, this);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->show();
+}
+
 void Window::dragEnterEvent(QDragEnterEvent *event)
 {
-    if (event->mimeData()->hasUrls()) {
+    const QList<QUrl> urls = event->mimeData()->urls();
+    if (std::any_of(urls.begin(), urls.end(), [](const QUrl &url) { return url.isLocalFile(); })) {
         event->acceptProposedAction();
         m_launcher->setDropActive(true);
     }

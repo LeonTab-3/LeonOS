@@ -16,7 +16,8 @@ public:
 protected:
     // 0 in Ruhe, 1 wenn Maus oder Tastatur darauf stehen
     double glow() const;
-    void paintFocus(QPainter &painter) const;
+    // Auf gefüllten Flächen braucht der Rahmen eine dunkle Farbe.
+    void paintFocus(QPainter &painter, const QColor &ring) const;
 
     void enterEvent(QEnterEvent *event) override;
     void leaveEvent(QEvent *event) override;

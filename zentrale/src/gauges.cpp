@@ -73,6 +73,7 @@ CoreMap::CoreMap(QWidget *parent)
 void CoreMap::addSample(const QList<double> &loads)
 {
     remember(m_samples, loads);
+    setAccessibleName(QStringLiteral("Prozessor %1 %").arg(qRound(average(loads) * 100)));
     update();
 }
 
@@ -152,6 +153,11 @@ void UsageList::setUsages(const QList<Usage> &usages)
         updateGeometry();
     }
     m_usages = usages;
+    QStringList spoken;
+    for (const Usage &usage : usages) {
+        spoken.append(QStringLiteral("%1 %2 von %3").arg(usage.label, metrics::formatMemory(usage.usedKiB), metrics::formatMemory(usage.totalKiB)));
+    }
+    setAccessibleDescription(spoken.join(QStringLiteral(", ")));
     update();
 }
 
@@ -252,6 +258,11 @@ int ProcessList::capacity() const
 void ProcessList::setProcesses(const QList<metrics::Process> &processes)
 {
     m_processes = processes;
+    QStringList spoken;
+    for (const metrics::Process &process : processes) {
+        spoken.append(QStringLiteral("%1 %2").arg(process.name, metrics::formatMemory(process.residentKiB)));
+    }
+    setAccessibleDescription(spoken.join(QStringLiteral(", ")));
     update();
 }
 

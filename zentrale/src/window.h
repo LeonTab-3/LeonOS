@@ -23,19 +23,26 @@ public:
     explicit Window(const QList<Shell> &shells, QWidget *parent = nullptr);
     Terminals *terminals() const;
     void refresh();
+    void showStartFailure(const QString &program);
 
 Q_SIGNALS:
+    // Geschlossen, etwa weil der Bildschirm abgezogen wurde. Die Terminals laufen weiter.
+    void dismissed();
     void launch(const QString &program, const QStringList &arguments);
 
 protected:
     void paintEvent(QPaintEvent *event) override;
     void showEvent(QShowEvent *event) override;
+    void closeEvent(QCloseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dragLeaveEvent(QDragLeaveEvent *event) override;
     void dropEvent(QDropEvent *event) override;
 
 private:
     QWidget *createGauges();
+    bool isCovered() const;
+    void refreshDetails();
     void addShortcuts();
     void refreshProcessor();
     void refreshNetwork();
@@ -43,6 +50,7 @@ private:
     Header *m_header = nullptr;
     Launcher *m_launcher = nullptr;
     Terminals *m_terminals = nullptr;
+    QWidget *m_gauges = nullptr;
     CoreMap *m_cores = nullptr;
     UsageList *m_usages = nullptr;
     NetworkGraph *m_network = nullptr;

@@ -18,6 +18,7 @@ constexpr int markSize = 24;
 constexpr int swatchArea = 40;
 constexpr int swatchInset = 14;
 constexpr int lowBattery = 15;
+constexpr int roomForMachine = 1200;
 
 QLabel *label(int pixels, QFont::Weight weight = QFont::Normal)
 {
@@ -34,6 +35,11 @@ Swatch::Swatch(int index, QWidget *parent)
     setFixedSize(swatchArea, swatchArea);
     setToolTip(Theme::palettes()[index].name);
     setAccessibleName(QStringLiteral("Farbe %1").arg(Theme::palettes()[index].name));
+    setCheckable(true);
+    setAutoExclusive(true);
+    const auto sync = [this] { setChecked(Theme::instance().index() == m_index); };
+    sync();
+    connect(&Theme::instance(), &Theme::changed, this, sync);
     connect(this, &QPushButton::clicked, &Theme::instance(), [index] { Theme::instance().select(index); });
 }
 
@@ -51,7 +57,7 @@ void Swatch::paintEvent(QPaintEvent *)
         veil.setAlphaF(float(0.45 * (1 - glow())));
         painter.fillRect(area, veil);
     }
-    paintFocus(painter);
+    paintFocus(painter, Theme::instance().palette().text);
 }
 
 Header::Header(QWidget *parent)
@@ -69,6 +75,7 @@ Header::Header(QWidget *parent)
     layout->setContentsMargins(margin + markSize + 10, 0, margin, 0);
     layout->setSpacing(22);
     layout->addWidget(m_brand);
+    m_machine->setMinimumWidth(1);
     layout->addWidget(m_machine);
     layout->addStretch();
     auto *swatches = new QHBoxLayout;
@@ -113,6 +120,12 @@ void Header::restyle()
         strong->setStyleSheet(QStringLiteral("color: %1;").arg(colors.text.name()));
     }
     update();
+}
+
+void Header::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    m_machine->setVisible(width() >= roomForMachine);
 }
 
 void Header::paintEvent(QPaintEvent *)

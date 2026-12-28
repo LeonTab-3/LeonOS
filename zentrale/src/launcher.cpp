@@ -6,6 +6,8 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QPainter>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QShortcut>
 #include <QStandardPaths>
 #include <QVBoxLayout>
@@ -59,7 +61,7 @@ void LaunchButton::paintEvent(QPaintEvent *)
         painter.setFont(Theme::font(13));
         painter.drawText(line, Qt::AlignVCenter | Qt::AlignRight, m_item.hint);
     }
-    paintFocus(painter);
+    paintFocus(painter, ink);
 }
 
 void LaunchButton::paintKeys(QPainter &painter, const QRect &line) const
@@ -126,7 +128,7 @@ void DropButton::paintEvent(QPaintEvent *)
                      QStringLiteral("Datei hierher ziehen oder klicken"));
     painter.setFont(Theme::font(12));
     painter.drawText(area, Qt::AlignBottom | Qt::AlignLeft, QStringLiteral("exe  msi  deb  rpm  dmg  AppImage"));
-    paintFocus(painter);
+    paintFocus(painter, m_active ? colors.background : colors.text);
 }
 
 Launcher::Launcher(QWidget *parent)
@@ -144,9 +146,8 @@ Launcher::Launcher(QWidget *parent)
     frame->addWidget(m_drop);
     layout->addLayout(frame);
 
-    for (const LaunchItem &item : items()) {
-        layout->addWidget(createButton(item));
-    }
+    // Die Startzeilen nehmen sich zuerst Platz, den Rest bekommt der Puls.
+    layout->addWidget(createRows(), 1000);
     layout->addSpacing(8);
     layout->addWidget(m_pulse, 1);
 
@@ -160,6 +161,37 @@ Launcher::Launcher(QWidget *parent)
     auto *leave = new QShortcut(Qt::Key_Escape, this);
     leave->setContext(Qt::WidgetWithChildrenShortcut);
     connect(leave, &QShortcut::activated, this, &Launcher::dismissed);
+}
+
+// Auf kleinen Bildschirmen lassen sich die Zeilen rollen, sonst passen sie alle.
+QWidget *Launcher::createRows()
+{
+    auto *rows = new QWidget;
+    auto *column = new QVBoxLayout(rows);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    for (const LaunchItem &item : items()) {
+        column->addWidget(createButton(item));
+    }
+    auto *area = new QScrollArea;
+    area->setFrameShape(QFrame::NoFrame);
+    area->setFocusPolicy(Qt::NoFocus);
+    area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    area->setWidgetResizable(true);
+    area->setWidget(rows);
+    area->viewport()->setAutoFillBackground(false);
+    rows->setAutoFillBackground(false);
+    area->setMinimumHeight(2 * rowHeight);
+    area->setMaximumHeight(rows->sizeHint().height());
+    const auto restyle = [bar = area->verticalScrollBar()] {
+        bar->setStyleSheet(QStringLiteral("QScrollBar { width: 4px; background: transparent; }"
+                                          "QScrollBar::handle { background: %1; min-height: 24px; }"
+                                          "QScrollBar::add-line, QScrollBar::sub-line { height: 0; }")
+                               .arg(Theme::instance().palette().muted.name()));
+    };
+    restyle();
+    connect(&Theme::instance(), &Theme::changed, area, restyle);
+    return area;
 }
 
 LaunchButton *Launcher::createButton(const LaunchItem &item)
