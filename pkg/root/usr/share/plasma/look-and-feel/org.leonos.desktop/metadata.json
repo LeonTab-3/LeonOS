@@ -3,7 +3,7 @@
   "KPlugin": {
     "Id": "org.leonos.desktop",
     "Name": "LeonOS",
-    "Description": "Dunkle Oberfläche in den Farben der Savanne",
+    "Description": "Dunkle Oberfläche in kaltem Eisblau",
     "Authors": [{ "Name": "Leon Tabasco" }],
     "Version": "1.0"
   },

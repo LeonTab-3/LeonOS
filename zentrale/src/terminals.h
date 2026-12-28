@@ -1,17 +1,18 @@
 #pragma once
 
-#include "panel.h"
-
-#include <QButtonGroup>
 #include <QHash>
 #include <QStackedLayout>
+#include <QWidget>
 
 class QTermWidget;
+class TabBar;
 
 struct Shell {
     QString title;
     QString program;
     QStringList arguments;
+    // Paket, das ein fehlendes Programm nachliefert
+    QString package;
 };
 
 // Terminal-Bereich mit einem Reiter je Welt. Ein Terminal startet erst,
@@ -29,12 +30,14 @@ public:
     int runningCount() const;
 
 private:
+    QWidget *createNotice(const Shell &shell);
     QTermWidget *start(int index);
     void close(int index);
     void restyle();
 
     QList<Shell> m_shells;
     QHash<int, QTermWidget *> m_running;
-    QButtonGroup *m_tabs;
+    TabBar *m_tabs;
     QStackedLayout *m_stack;
+    QWidget *m_notice = nullptr;
 };

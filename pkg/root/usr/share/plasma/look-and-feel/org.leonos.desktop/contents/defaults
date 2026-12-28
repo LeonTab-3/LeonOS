@@ -3,7 +3,7 @@ widgetStyle=Breeze
 
 [kdeglobals][General]
 ColorScheme=BreezeDark
-AccentColor=242,163,58
+AccentColor=143,227,255
 
 [kdeglobals][Icons]
 Theme=breeze-dark

@@ -1,45 +1,192 @@
 #include "launcher.h"
 
+#include "pulse.h"
 #include "theme.h"
 
 #include <QFile>
 #include <QFileDialog>
-#include <QLabel>
-#include <QPushButton>
+#include <QPainter>
+#include <QShortcut>
 #include <QStandardPaths>
 #include <QVBoxLayout>
 
-Launcher::Launcher(QWidget *parent)
-    : Panel(QStringLiteral("START"), parent)
-    , m_content(new QWidget(this))
-{
-    auto *layout = new QVBoxLayout(m_content);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(6);
+namespace {
+constexpr int margin = 20;
+constexpr int rowHeight = 42;
+constexpr int primaryHeight = 48;
+constexpr int dropHeight = 124;
+constexpr int symbolSize = 20;
+constexpr int pitch = 8;
+constexpr int dot = 2;
+constexpr int keyHeight = 20;
+}
 
-    auto *openButton = new QPushButton(QStringLiteral("DATEI STARTEN\n.exe .msi .deb .rpm .dmg"));
-    openButton->setObjectName(QStringLiteral("haupt"));
-    connect(openButton, &QPushButton::clicked, this, &Launcher::chooseProgramFile);
-    layout->addWidget(openButton);
+LaunchButton::LaunchButton(const LaunchItem &item, QWidget *parent)
+    : Button(item.title, parent)
+    , m_item(item)
+{
+    setAccessibleDescription(item.hint);
+}
+
+QSize LaunchButton::sizeHint() const
+{
+    return {0, m_item.primary ? primaryHeight : rowHeight};
+}
+
+void LaunchButton::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    const Palette &colors = Theme::instance().palette();
+    const QColor ink = m_item.primary ? colors.background : colors.text;
+    QColor symbol = colors.background;
+    if (m_item.primary) {
+        painter.fillRect(rect(), Theme::mix(colors.accent, colors.text, glow()));
+    } else {
+        painter.fillRect(rect(), isDown() ? Theme::instance().line() : Theme::mix(colors.background, colors.raised, glow()));
+        painter.fillRect(QRectF(0, 0, 2 * glow(), height()), colors.accent);
+        symbol = Theme::mix(colors.muted, colors.accent, glow());
+    }
+    drawIcon(painter, m_item.icon, QRectF(margin, (height() - symbolSize) / 2.0, symbolSize, symbolSize), symbol);
+
+    const QRect line = rect().adjusted(margin + symbolSize + 12, 0, -margin, 0);
+    painter.setFont(Theme::font(15, m_item.primary ? QFont::DemiBold : QFont::Normal));
+    painter.setPen(ink);
+    painter.drawText(line, Qt::AlignVCenter | Qt::AlignLeft, m_item.title);
+    painter.setPen(colors.muted);
+    if (m_item.keys) {
+        paintKeys(painter, line);
+    } else if (!m_item.primary) {
+        painter.setFont(Theme::font(13));
+        painter.drawText(line, Qt::AlignVCenter | Qt::AlignRight, m_item.hint);
+    }
+    paintFocus(painter);
+}
+
+void LaunchButton::paintKeys(QPainter &painter, const QRect &line) const
+{
+    painter.setFont(Theme::font(12));
+    int right = line.right() + 1;
+    const QStringList keys = m_item.hint.split(QLatin1Char(' '));
+    for (auto key = keys.crbegin(); key != keys.crend(); ++key) {
+        const int width = painter.fontMetrics().horizontalAdvance(*key) + 12;
+        const QRect cap(right - width, line.center().y() - keyHeight / 2 + 1, width, keyHeight);
+        painter.fillRect(cap, Theme::instance().line());
+        painter.fillRect(cap.adjusted(1, 1, -1, -2), Theme::instance().palette().raised);
+        painter.drawText(cap.adjusted(0, 0, 0, -1), Qt::AlignCenter, *key);
+        right = cap.left() - 4;
+    }
+}
+
+DropButton::DropButton(QWidget *parent)
+    : Button(QStringLiteral("Programm öffnen"), parent)
+{
+    setAccessibleDescription(QStringLiteral("Datei von Windows, Linux oder Mac auswählen"));
+}
+
+void DropButton::setActive(bool active)
+{
+    m_active = active;
+    update();
+}
+
+QSize DropButton::sizeHint() const
+{
+    return {0, dropHeight};
+}
+
+void DropButton::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    const Palette &colors = Theme::instance().palette();
+    painter.fillRect(rect(), m_active ? colors.accent : Theme::mix(colors.background, colors.raised, isDown() ? 0 : glow()));
+    // Rahmen aus einzelnen Bildpunkten
+    const QColor frame = m_active ? colors.background : Theme::mix(colors.muted, colors.accent, glow());
+    const int columns = (width() - dot) / pitch;
+    const int rows = (height() - dot) / pitch;
+    const double stepX = double(width() - dot) / columns;
+    const double stepY = double(height() - dot) / rows;
+    for (int column = 0; column <= columns; ++column) {
+        const int x = qRound(column * stepX);
+        painter.fillRect(x, 0, dot, dot, frame);
+        painter.fillRect(x, height() - dot, dot, dot, frame);
+    }
+    for (int row = 1; row < rows; ++row) {
+        const int y = qRound(row * stepY);
+        painter.fillRect(0, y, dot, dot, frame);
+        painter.fillRect(width() - dot, y, dot, dot, frame);
+    }
+
+    const QRect area = rect().adjusted(16, 14, -16, -14);
+    painter.setFont(Theme::font(17, QFont::DemiBold));
+    painter.setPen(m_active ? colors.background : colors.text);
+    painter.drawText(area, Qt::AlignTop | Qt::AlignLeft, m_active ? QStringLiteral("Loslassen zum Öffnen") : text());
+    painter.setFont(Theme::font(13));
+    painter.setPen(m_active ? colors.background : colors.muted);
+    painter.drawText(area.adjusted(0, 28, 0, 0), Qt::AlignTop | Qt::AlignLeft | Qt::TextWordWrap,
+                     QStringLiteral("Datei hierher ziehen oder klicken"));
+    painter.setFont(Theme::font(12));
+    painter.drawText(area, Qt::AlignBottom | Qt::AlignLeft, QStringLiteral("exe  msi  deb  rpm  dmg  AppImage"));
+    paintFocus(painter);
+}
+
+Launcher::Launcher(QWidget *parent)
+    : QWidget(parent)
+    , m_drop(new DropButton)
+    , m_pulse(new Pulse)
+{
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 16, 0, 0);
+    layout->setSpacing(0);
+
+    auto *frame = new QVBoxLayout;
+    frame->setContentsMargins(margin, 0, margin, 14);
+    connect(m_drop, &QPushButton::clicked, this, &Launcher::chooseProgramFile);
+    frame->addWidget(m_drop);
+    layout->addLayout(frame);
 
     for (const LaunchItem &item : items()) {
-        auto *button = new QPushButton(item.title);
-        button->setToolTip(item.hint);
-        connect(button, &QPushButton::clicked, this, [this, item] { Q_EMIT requested(item.program, item.arguments); });
-        layout->addWidget(button);
+        layout->addWidget(createButton(item));
     }
-    layout->addStretch();
-    auto *hint = new QLabel(QStringLiteral("Programme von Windows, Linux und Mac hierher ziehen"));
-    hint->setFont(Theme::font(9));
-    hint->setWordWrap(true);
-    layout->addWidget(hint);
+    layout->addSpacing(8);
+    layout->addWidget(m_pulse, 1);
 
-    for (QPushButton *button : m_content->findChildren<QPushButton *>()) {
-        button->setFocusPolicy(Qt::NoFocus);
-        button->setFont(Theme::font(10, true));
+    auto *system = new QHBoxLayout;
+    system->setSpacing(0);
+    for (const LaunchItem &item : systemItems()) {
+        system->addWidget(createButton(item));
     }
-    connect(&Theme::instance(), &Theme::changed, this, &Launcher::restyle);
-    restyle();
+    layout->addLayout(system);
+
+    auto *leave = new QShortcut(Qt::Key_Escape, this);
+    leave->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(leave, &QShortcut::activated, this, &Launcher::dismissed);
+}
+
+LaunchButton *Launcher::createButton(const LaunchItem &item)
+{
+    auto *button = new LaunchButton(item);
+    connect(button, &QPushButton::clicked, this, [this, item] { Q_EMIT requested(item.program, item.arguments); });
+    return button;
+}
+
+void Launcher::focusFirst()
+{
+    m_drop->setFocus(Qt::ShortcutFocusReason);
+}
+
+Pulse *Launcher::pulse() const
+{
+    return m_pulse;
+}
+
+QList<LaunchItem> Launcher::systemItems()
+{
+    return {
+        {Icon::Lock, QStringLiteral("Sperren"), {}, QStringLiteral("loginctl"), {QStringLiteral("lock-session")}},
+        {Icon::Power, QStringLiteral("Beenden"), {}, QStringLiteral("busctl"),
+         {QStringLiteral("--user"), QStringLiteral("call"), QStringLiteral("org.kde.LogoutPrompt"),
+          QStringLiteral("/LogoutPrompt"), QStringLiteral("org.kde.LogoutPrompt"), QStringLiteral("promptAll")}},
+    };
 }
 
 QList<LaunchItem> Launcher::items()
@@ -48,22 +195,26 @@ QList<LaunchItem> Launcher::items()
     QList<LaunchItem> all;
     // Gibt es nur auf dem Installationsmedium, beim Installieren verschwindet die Datei.
     if (QFile::exists(QStringLiteral("/usr/share/applications/leonos-install.desktop"))) {
-        all.append({QStringLiteral("LEONOS INSTALLIEREN"), QStringLiteral("LeonOS auf diesem PC einrichten"),
-                    QStringLiteral("sudo"), {QStringLiteral("-E"), QStringLiteral("calamares")}});
+        all.append({Icon::Install, QStringLiteral("LeonOS installieren"), QString(), QStringLiteral("sudo"),
+                    {QStringLiteral("-E"), QStringLiteral("calamares")}, true});
     }
     all.append({
-        {QStringLiteral("DATEIEN"), QStringLiteral("Dateimanager"), QStringLiteral("dolphin"), {}},
-        {QStringLiteral("INTERNET"), QStringLiteral("Firefox"), QStringLiteral("firefox"), {}},
-        {QStringLiteral("APP-STORE"), QStringLiteral("Apps von Flathub"), QStringLiteral("plasma-discover"), {}},
-        {QStringLiteral("SPIELE"), QStringLiteral("Steam, Heroic, Lutris, Bottles"), leon,
-         {QStringLiteral("--gui"), QStringLiteral("games")}},
-        {QStringLiteral("BOOST"), QStringLiteral("Höchstleistung an oder aus"), leon,
-         {QStringLiteral("--gui"), QStringLiteral("boost")}},
-        {QStringLiteral("UPDATE"), QStringLiteral("System und Apps aktualisieren"), QStringLiteral("konsole"),
+        {Icon::Search, QStringLiteral("Suchen"), QStringLiteral("Alt Leer"), QStringLiteral("krunner"), {}, false, true},
+        {Icon::Files, QStringLiteral("Dateien"), {}, QStringLiteral("dolphin"), {}},
+        {Icon::Web, QStringLiteral("Internet"), QStringLiteral("Firefox"), QStringLiteral("firefox"), {}},
+        {Icon::Store, QStringLiteral("App-Store"), QStringLiteral("Flathub"), QStringLiteral("plasma-discover"), {}},
+        {Icon::Games, QStringLiteral("Spiele"), QStringLiteral("Steam"), leon, {QStringLiteral("--gui"), QStringLiteral("games")}},
+        {Icon::Boost, QStringLiteral("Boost"), QStringLiteral("an / aus"), leon, {QStringLiteral("--gui"), QStringLiteral("boost")}},
+        {Icon::Update, QStringLiteral("Aktualisieren"), {}, QStringLiteral("konsole"),
          {QStringLiteral("--hold"), QStringLiteral("-e"), leon, QStringLiteral("update")}},
-        {QStringLiteral("EINSTELLUNGEN"), QStringLiteral("Systemeinstellungen"), QStringLiteral("systemsettings"), {}},
+        {Icon::Settings, QStringLiteral("Einstellungen"), {}, QStringLiteral("systemsettings"), {}},
     });
     return all;
+}
+
+void Launcher::setDropActive(bool active)
+{
+    m_drop->setActive(active);
 }
 
 void Launcher::chooseProgramFile()
@@ -75,23 +226,4 @@ void Launcher::chooseProgramFile()
     if (!file.isEmpty()) {
         Q_EMIT requested(QStringLiteral("leon"), {QStringLiteral("--gui"), QStringLiteral("open"), file});
     }
-}
-
-void Launcher::resizeEvent(QResizeEvent *event)
-{
-    Panel::resizeEvent(event);
-    m_content->setGeometry(contentRect());
-}
-
-void Launcher::restyle()
-{
-    const Palette &colors = Theme::instance().palette();
-    m_content->setStyleSheet(QStringLiteral(
-        "QPushButton { color: %1; background: %3; border: none; border-left: 3px solid %2; padding: 10px 12px; text-align: left; }"
-        "QPushButton:hover { color: %4; background: %2; }"
-        "QPushButton#haupt { color: %4; background: %2; padding: 14px 12px; }"
-        "QPushButton#haupt:hover { background: %1; }"
-        "QLabel { color: %2; }")
-            .arg(colors.bright.name(), colors.accent.name(), Theme::instance().faded(0.1).name(QColor::HexArgb),
-                 colors.background.name()));
 }

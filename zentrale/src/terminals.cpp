@@ -1,11 +1,12 @@
 #include "terminals.h"
 
+#include "tabs.h"
 #include "theme.h"
 
 #include <QAction>
 #include <QDir>
-#include <QHBoxLayout>
-#include <QPushButton>
+#include <QFileInfo>
+#include <QLabel>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <qtermwidget.h>
@@ -13,59 +14,43 @@
 namespace {
 constexpr int scrollback = 10000;
 constexpr double fontSize = 11;
+constexpr int terminalMargin = 20;
 }
 
 Terminals::Terminals(const QList<Shell> &shells, QWidget *parent)
     : QWidget(parent)
     , m_shells(shells)
-    , m_tabs(new QButtonGroup(this))
     , m_stack(new QStackedLayout)
 {
-    auto *bar = new QHBoxLayout;
-    bar->setSpacing(6);
+    QStringList titles;
     for (int index = 0; index < m_shells.size(); ++index) {
-        auto *tab = new QPushButton(m_shells[index].title);
-        tab->setCheckable(true);
-        tab->setFocusPolicy(Qt::NoFocus);
-        tab->setFont(Theme::font(10, true));
-        tab->setToolTip(QStringLiteral("Strg+Alt+%1").arg(index + 1));
-        m_tabs->addButton(tab, index);
-        bar->addWidget(tab);
-
+        titles.append(m_shells[index].title);
         auto *shortcut = new QAction(this);
         shortcut->setShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+%1").arg(index + 1)));
         connect(shortcut, &QAction::triggered, this, [this, index] { open(index); });
         addAction(shortcut);
     }
-    bar->addStretch();
-
-    auto *screen = new QWidget;
-    screen->setObjectName(QStringLiteral("schirm"));
-    screen->setAttribute(Qt::WA_StyledBackground);
-    auto *border = new QVBoxLayout(screen);
-    border->setContentsMargins(1, 1, 1, 1);
-    border->addLayout(m_stack);
+    m_tabs = new TabBar(titles);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(8);
-    layout->addLayout(bar);
-    layout->addWidget(screen, 1);
+    layout->setSpacing(0);
+    layout->addWidget(m_tabs);
+    layout->addLayout(m_stack, 1);
 
-    connect(m_tabs, &QButtonGroup::idClicked, this, &Terminals::open);
+    connect(m_tabs, &TabBar::selected, this, &Terminals::open);
     connect(&Theme::instance(), &Theme::changed, this, &Terminals::restyle);
-    restyle();
 }
 
 QList<Shell> Terminals::defaultShells()
 {
     return {
-        {QStringLiteral("LINUX"), QStringLiteral("/bin/bash"),
-         {QStringLiteral("--rcfile"), QStringLiteral("/usr/share/leonos/bashrc"), QStringLiteral("-i")}},
-        {QStringLiteral("WINDOWS CMD"), QStringLiteral("/usr/bin/wine"), {QStringLiteral("cmd")}},
-        {QStringLiteral("POWERSHELL"), QStringLiteral("/usr/bin/pwsh"), {QStringLiteral("-NoLogo")}},
-        {QStringLiteral("MAC ZSH"), QStringLiteral("/usr/bin/zsh"), {}},
-        {QStringLiteral("CLAUDE CODE"), QStringLiteral("/usr/bin/claude"), {}},
+        {QStringLiteral("Linux"), QStringLiteral("/bin/bash"),
+         {QStringLiteral("--rcfile"), QStringLiteral("/usr/share/leonos/bashrc"), QStringLiteral("-i")}, {}},
+        {QStringLiteral("Windows CMD"), QStringLiteral("/usr/bin/wine"), {QStringLiteral("cmd")}, QStringLiteral("wine")},
+        {QStringLiteral("PowerShell"), QStringLiteral("/usr/bin/pwsh"), {QStringLiteral("-NoLogo")}, QStringLiteral("powershell")},
+        {QStringLiteral("Mac Zsh"), QStringLiteral("/usr/bin/zsh"), {}, QStringLiteral("zsh")},
+        {QStringLiteral("Claude Code"), QStringLiteral("/usr/bin/claude"), {}, QStringLiteral("claude-code")},
     };
 }
 
@@ -74,23 +59,46 @@ void Terminals::open(int index)
     if (index < 0 || index >= m_shells.size()) {
         return;
     }
+    delete m_notice;
+    m_notice = nullptr;
+    m_tabs->setCurrent(index);
     QTermWidget *terminal = m_running.value(index);
+    if (!terminal && !QFileInfo(m_shells[index].program).isExecutable()) {
+        m_notice = createNotice(m_shells[index]);
+        m_stack->addWidget(m_notice);
+        m_stack->setCurrentWidget(m_notice);
+        return;
+    }
     if (!terminal) {
         terminal = start(index);
     }
-    m_tabs->button(index)->setChecked(true);
     m_stack->setCurrentWidget(terminal);
     terminal->setFocus();
 }
 
 int Terminals::current() const
 {
-    return m_tabs->checkedId();
+    return m_tabs->current();
 }
 
 int Terminals::runningCount() const
 {
     return int(m_running.size());
+}
+
+QWidget *Terminals::createNotice(const Shell &shell)
+{
+    const Palette &colors = Theme::instance().palette();
+    auto *notice = new QLabel(QStringLiteral("<p style='color:%1; font-size:22px'>%2 ist nicht installiert</p>"
+                                             "<p style='color:%3; font-size:15px'>Im Reiter %4 nachholen:</p>"
+                                             "<p style='color:%5; font-size:15px; font-family:JetBrains Mono'>sudo apt install %6</p>")
+                                  .arg(colors.text.name(), shell.title, colors.muted.name(), m_shells.first().title,
+                                       colors.accent.name(), shell.package));
+    notice->setTextFormat(Qt::RichText);
+    notice->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    notice->setMargin(terminalMargin + 8);
+    notice->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    return notice;
 }
 
 QTermWidget *Terminals::start(int index)
@@ -102,11 +110,11 @@ QTermWidget *Terminals::start(int index)
     terminal->setWorkingDirectory(QDir::homePath());
     terminal->setEnvironment({QStringLiteral("TERM=xterm-256color"), QStringLiteral("COLORTERM=truecolor"),
                               QStringLiteral("WINEDEBUG=-all"), QStringLiteral("LEONOS_ZENTRALE=1")});
-    terminal->setTerminalFont(Theme::font(fontSize));
+    terminal->setTerminalFont(Theme::monospace(fontSize));
     terminal->setColorScheme(Theme::instance().terminalScheme());
     terminal->setHistorySize(scrollback);
-    terminal->setScrollBarPosition(QTermWidget::ScrollBarRight);
-    terminal->setMargin(10);
+    terminal->setScrollBarPosition(QTermWidget::NoScrollBar);
+    terminal->setMargin(terminalMargin);
 
     const auto addShortcut = [terminal](const char *keys, auto slot) {
         auto *action = new QAction(terminal);
@@ -122,6 +130,7 @@ QTermWidget *Terminals::start(int index)
     connect(terminal, &QTermWidget::finished, this, [this, index] { close(index); }, Qt::QueuedConnection);
     m_running.insert(index, terminal);
     m_stack->addWidget(terminal);
+    m_tabs->setRunning(index, true);
     terminal->startShellProgram();
     return terminal;
 }
@@ -132,6 +141,7 @@ void Terminals::close(int index)
     if (!terminal) {
         return;
     }
+    m_tabs->setRunning(index, false);
     const bool wasVisible = current() == index;
     m_stack->removeWidget(terminal);
     terminal->deleteLater();
@@ -143,18 +153,9 @@ void Terminals::close(int index)
 
 void Terminals::restyle()
 {
-    const Palette &colors = Theme::instance().palette();
-    setStyleSheet(QStringLiteral(
-        "QPushButton { color: %1; background: transparent; border: 1px solid %2; padding: 7px 16px; }"
-        "QPushButton:hover { background: %3; }"
-        "QPushButton:checked { color: %4; background: %1; border-color: %1; }"
-        "QWidget#schirm { border: 1px solid %2; }"
-        "QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }"
-        "QScrollBar::handle:vertical { background: %2; min-height: 40px; }"
-        "QScrollBar::add-line, QScrollBar::sub-line { height: 0; }"
-        "QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }")
-            .arg(colors.accent.name(), Theme::instance().faded(0.4).name(QColor::HexArgb),
-                 Theme::instance().faded(0.15).name(QColor::HexArgb), colors.background.name()));
+    if (m_notice) {
+        open(current());
+    }
     const QString scheme = Theme::instance().terminalScheme();
     for (QTermWidget *terminal : std::as_const(m_running)) {
         terminal->setColorScheme(scheme);

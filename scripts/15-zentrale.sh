@@ -12,7 +12,7 @@ if [[ ! -d $DEV ]]; then
   log "Richte die Bauumgebung ein"
   mmdebstrap --mode=root --variant=buildd --dpkgopt=force-unsafe-io \
     --include=cmake,ninja-build,qt6-base-dev,qt6-base-private-dev,libqtermwidget6-2-dev,libutf8proc-dev \
-    --include=liblayershellqtinterface-dev,fonts-jetbrains-mono \
+    --include=liblayershellqtinterface-dev,fonts-jetbrains-mono,fonts-ibm-plex \
     "$BASE_SUITE" "$DEV" \
     "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE main universe" \
     "deb [signed-by=$KEYRING] $BASE_MIRROR $BASE_SUITE-updates main universe"

@@ -11,10 +11,16 @@ find_package(qtermwidget6 REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 add_library(zentrale STATIC
+  src/button.cpp
+  src/dissolve.cpp
   src/gauges.cpp
+  src/header.cpp
+  src/icons.cpp
   src/launcher.cpp
   src/metrics.cpp
-  src/panel.cpp
+  src/pulse.cpp
+  src/section.cpp
+  src/tabs.cpp
   src/terminals.cpp
   src/theme.cpp
   src/window.cpp)

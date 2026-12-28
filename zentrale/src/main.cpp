@@ -1,4 +1,5 @@
 #include "terminals.h"
+#include "theme.h"
 #include "window.h"
 
 #include <LayerShellQt/Window>
@@ -34,6 +35,9 @@ int main(int argc, char *argv[])
     QApplication::setOrganizationName(QStringLiteral("leonos"));
     QApplication::setApplicationName(QStringLiteral("zentrale"));
     QApplication::setDesktopFileName(QStringLiteral("leonos-zentrale"));
+
+    // Fenster und Meldungen der Zentrale nutzen dieselbe Schrift.
+    QApplication::setFont(Theme::font(14));
 
     Window window(Terminals::defaultShells());
     QObject::connect(&window, &Window::launch, [](const QString &program, const QStringList &arguments) {

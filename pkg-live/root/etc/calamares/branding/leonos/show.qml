@@ -20,7 +20,7 @@ Presentation {
 
     Rectangle {
         anchors.fill: parent
-        color: "#17121f"
+        color: "#07090c"
         z: -1
     }
 
@@ -34,14 +34,14 @@ Presentation {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData[0]
-                    color: "#f2a33a"
+                    color: "#e6eef2"
                     font.pixelSize: 36
                     font.bold: true
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: modelData[1]
-                    color: "#ffe2b0"
+                    color: "#82929c"
                     font.pixelSize: 18
                 }
             }

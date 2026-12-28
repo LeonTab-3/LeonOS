@@ -1,10 +1,29 @@
 # Startdatei für den Linux-Reiter der Zentrale. Eigenes gehört in ~/.bashrc.
 [ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
+# shellcheck disable=SC1090
 [ -f ~/.bashrc ] && . ~/.bashrc
 
-printf '\n  \033[1;33mLEONOS\033[0m  %s auf %s\n\n' "$(id -un)" "$(uname -r)"
-printf '  \033[33mleon open DATEI\033[0m   Programm starten oder installieren\n'
-printf '  \033[33mleon games\033[0m        Steam und andere Spiele-Apps holen\n'
-printf '  \033[33mleon box kali\033[0m     Kali, Arch, Fedora, Debian oder Ubuntu im Container\n'
-printf '  \033[33mleon status\033[0m       Was dieses System kann\n'
-printf '  \033[33mclaude\033[0m            Claude Code\n\n'
+# Nur die Vorgabe von Ubuntu wird ersetzt, eine eigene Eingabezeile bleibt.
+case "$PS1" in
+  *'\u@\h'*) PS1='\[\033[36m\]\w\[\033[0m\] \[\033[1m\]\$\[\033[0m\] ' ;;
+esac
+
+leonos_begruessung() {
+  # Das Zeichen besteht aus Leerzeichen mit Hintergrundfarbe, so bleibt es ohne Nähte.
+  local hell='\033[107m' eis='\033[46m' leise='\033[90m' aus='\033[0m' name
+  name="$(. /etc/os-release && printf '%s' "$PRETTY_NAME")"
+  printf '\n  %b    %b\n  %b    %b\n  %b    %b\n  %b    %b\n\n' \
+    "$hell  $aus  $eis    $aus" "\033[1m$name$aus" \
+    "$hell  $aus  $eis    $aus" "${leise}Kernel  $aus$(uname -r)" \
+    "$hell  $aus      " "${leise}Nutzer  $aus$(id -un)" \
+    "$hell        $aus" "${leise}Hilfe   ${aus}leon --help"
+  printf '  \033[36m%-18s\033[0m%s\n' \
+    'leon open DATEI' 'exe, deb, rpm, AppImage und mehr öffnen' \
+    'leon games' 'Steam und andere Spiele-Apps holen' \
+    'leon box kali' 'Kali, Arch, Fedora, Debian oder Ubuntu im Container' \
+    'leon status' 'zeigt, was dieses System kann' \
+    'claude' 'Claude Code'
+  printf '\n'
+}
+leonos_begruessung
+unset -f leonos_begruessung

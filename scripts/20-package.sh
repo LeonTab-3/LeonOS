@@ -35,8 +35,8 @@ log "Erzeuge Grafiken"
 python3 "$REPO_ROOT/assets/generate.py" "$art"
 share="$stage/usr/share"
 mkdir -p "$share/leonos" "$share/icons/hicolor/scalable/apps"
-cp "$art/logo.svg" "$share/icons/hicolor/scalable/apps/leonos.svg"
-rsvg-convert -w 220 "$art/logo.svg" -o "$share/plymouth/themes/leonos/logo.png"
+cp "$art/leonos.svg" "$art/leonos-claude.svg" "$share/icons/hicolor/scalable/apps/"
+rsvg-convert -w 160 "$art/logo.svg" -o "$share/plymouth/themes/leonos/logo.png"
 rsvg-convert -w 3840 "$art/wallpaper.svg" -o "$share/wallpapers/LeonOS/contents/images/3840x2160.png"
 rsvg-convert -w 1920 "$art/wallpaper.svg" -o "$share/leonos/grub-hintergrund.png"
 
@@ -51,7 +51,7 @@ cat > "$stage/usr/lib/os-release" <<EOF
 PRETTY_NAME="$OS_NAME $OS_VERSION"
 NAME="$OS_NAME"
 VERSION_ID="$OS_VERSION"
-VERSION="$OS_VERSION (Savanne)"
+VERSION="$OS_VERSION"
 VERSION_CODENAME=$BASE_SUITE
 ID=$OS_ID
 ID_LIKE="ubuntu debian"

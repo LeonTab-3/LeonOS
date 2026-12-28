@@ -1,41 +1,60 @@
 #pragma once
 
 #include "metrics.h"
-#include "panel.h"
+#include "section.h"
 
-// Prozessorlast als Löwenmähne: Jeder Kern ist ein Blatt.
-class ManeGauge : public Panel
+// Prozessorlast als Punktbild: Jeder Kern ist ein Band, die Zeit läuft nach links.
+class CoreMap : public Section
 {
     Q_OBJECT
 
 public:
-    explicit ManeGauge(QWidget *parent = nullptr);
-    void setLoads(const QList<double> &loads);
+    explicit CoreMap(QWidget *parent = nullptr);
+    void addSample(const QList<double> &loads);
+
+protected:
+    void paintContent(QPainter &painter) override;
+    QString describe(const QPoint &position) const override;
+
+private:
+    // Aufteilung der Fläche in Bänder, abhängig von Kernzahl und Platz
+    struct Grid {
+        QRect area;
+        int columns = 0;
+        int bands = 0;
+        int height = 0;
+        int gap = 0;
+    };
+    Grid grid() const;
+
+    QList<QList<double>> m_samples;
+};
+
+struct Usage {
+    QString label;
+    quint64 usedKiB = 0;
+    quint64 totalKiB = 0;
+};
+
+// Belegung von Arbeitsspeicher und Datenträger.
+class UsageList : public Section
+{
+    Q_OBJECT
+
+public:
+    explicit UsageList(QWidget *parent = nullptr);
+    void setUsages(const QList<Usage> &usages);
+    QSize sizeHint() const override;
 
 protected:
     void paintContent(QPainter &painter) override;
 
 private:
-    QList<double> m_loads;
+    QList<Usage> m_usages;
 };
 
-class MemoryBar : public Panel
-{
-    Q_OBJECT
-
-public:
-    explicit MemoryBar(QWidget *parent = nullptr);
-    void setMemory(const metrics::Memory &memory);
-
-protected:
-    void paintContent(QPainter &painter) override;
-
-private:
-    double m_share = 0;
-};
-
-// Verlauf des Netzverkehrs: Empfang nach oben, Versand nach unten.
-class NetworkGraph : public Panel
+// Netzverkehr als Punktbild: Empfang nach oben, Versand nach unten.
+class NetworkGraph : public Section
 {
     Q_OBJECT
 
@@ -45,12 +64,13 @@ public:
 
 protected:
     void paintContent(QPainter &painter) override;
+    QString describe(const QPoint &position) const override;
 
 private:
     QList<QPointF> m_samples;
 };
 
-class ProcessList : public Panel
+class ProcessList : public Section
 {
     Q_OBJECT
 

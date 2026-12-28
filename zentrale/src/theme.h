@@ -8,10 +8,14 @@
 
 struct Palette {
     QString name;
-    QColor bright;
+    QColor background;
+    QColor raised;
+    QColor text;
+    QColor muted;
     QColor accent;
     QColor alert;
-    QColor background;
+    // Farbverlauf für Messwerte, von "ruhig" bis "voll ausgelastet".
+    QList<QColor> ramp;
 };
 
 // Die aktuelle Farbwelt der Zentrale. Die Wahl wird gespeichert.
@@ -24,14 +28,21 @@ public:
     static const QList<Palette> &palettes();
 
     const Palette &palette() const;
-    QColor faded(double strength) const;
-    void next();
+    int index() const;
+    void select(int index);
+
+    // Farbe für einen Messwert zwischen 0 und 1.
+    QColor heat(double value) const;
+    QColor line() const;
+    static QColor mix(const QColor &from, const QColor &to, double share);
     // Schreibt das passende Farbschema für die Terminals und liefert dessen Pfad.
     QString terminalScheme() const;
 
-    static QFont font(double size, bool bold = false);
+    static QFont font(int pixels, QFont::Weight weight = QFont::Normal);
+    static QFont monospace(double points);
 
 Q_SIGNALS:
+    void aboutToChange();
     void changed();
 
 private:

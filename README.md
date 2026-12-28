@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.svg" width="140" alt="Logo von LeonOS: ein geometrischer Löwe"></p>
+<p align="center"><img src="assets/logo.svg" width="96" alt="Logo von LeonOS: ein L mit Cursor"></p>
 
 # LeonOS
 
@@ -14,9 +14,10 @@ Windows- und Linux-Programme starten per Doppelklick, Claude Code ist eingebaut.
 Die Zentrale liegt hinter allen Fenstern. Normale Programme öffnen sich darüber.
 
 - **Fünf Terminals:** Linux (bash), Windows CMD, PowerShell, zsh wie auf dem Mac und Claude Code. Umschalten mit `Strg+Alt+1` bis `5`.
-- **Messwerte live:** Der Prozessor ist eine Löwenmähne, jeder Kern bewegt seine Blätter. Dazu Speicher, Netz und Prozesse.
+- **Messwerte live:** Prozessor je Kern, Speicher, Netz und Prozesse als Punktbild. Mit der Maus darüber erscheint der genaue Wert.
 - **Dateien hineinziehen:** LeonOS erkennt am Inhalt, was es ist, und startet oder installiert es.
-- **Vier Farben:** Bernstein, Giftgrün, Alarmrot, Nachtviolett.
+- **Vier Farbwelten:** Eis, Phosphor, Glut und Mono, umschaltbar oben rechts.
+- **Ganz ohne Maus:** `Strg+Alt+0` springt in die Startspalte, Pfeiltasten wählen, `Esc` führt zurück ins Terminal.
 
 ## Was läuft
 

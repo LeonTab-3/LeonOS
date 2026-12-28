@@ -1,0 +1,4 @@
+# Das Live-System darf sich während der Installation nicht sperren.
+[Daemon]
+Autolock=false
+LockOnResume=false

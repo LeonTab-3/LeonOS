@@ -5,21 +5,22 @@
 #include <QElapsedTimer>
 #include <QWidget>
 
-class ManeGauge;
-class MemoryBar;
+class CoreMap;
+class Header;
+class Launcher;
 class NetworkGraph;
 class ProcessList;
-class QLabel;
-class QPushButton;
 class Terminals;
+class UsageList;
+struct Shell;
 
-// Die Kommandozentrale: Startleiste links, Terminals in der Mitte, Messwerte rechts.
+// Die Kommandozentrale: Startspalte links, Terminals in der Mitte, Messwerte rechts.
 class Window : public QWidget
 {
     Q_OBJECT
 
 public:
-    explicit Window(const QList<struct Shell> &shells, QWidget *parent = nullptr);
+    explicit Window(const QList<Shell> &shells, QWidget *parent = nullptr);
     Terminals *terminals() const;
     void refresh();
 
@@ -28,26 +29,27 @@ Q_SIGNALS:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    void showEvent(QShowEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragLeaveEvent(QDragLeaveEvent *event) override;
     void dropEvent(QDropEvent *event) override;
 
 private:
-    QWidget *createHeader();
     QWidget *createGauges();
-    void updateClock();
-    void restyle();
+    void addShortcuts();
+    void refreshProcessor();
+    void refreshNetwork();
 
+    Header *m_header = nullptr;
+    Launcher *m_launcher = nullptr;
     Terminals *m_terminals = nullptr;
-    ManeGauge *m_mane = nullptr;
-    MemoryBar *m_memory = nullptr;
+    CoreMap *m_cores = nullptr;
+    UsageList *m_usages = nullptr;
     NetworkGraph *m_network = nullptr;
     ProcessList *m_processes = nullptr;
-    QLabel *m_brand = nullptr;
-    QLabel *m_clock = nullptr;
-    QLabel *m_date = nullptr;
-    QPushButton *m_color = nullptr;
 
     QList<metrics::CpuTimes> m_lastCpu;
     metrics::Traffic m_lastTraffic;
     QElapsedTimer m_sinceSample;
+    bool m_revealed = false;
 };

@@ -1,5 +1,8 @@
 #include "metrics.h"
 
+#include <QDir>
+#include <QLocale>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace metrics;
@@ -60,12 +63,62 @@ private Q_SLOTS:
         QVERIFY(largestProcesses(0).isEmpty());
     }
 
+    void clockIsTheFastestCore()
+    {
+        QCOMPARE(parseClock("processor: 0\ncpu MHz\t\t: 1800.000\nprocessor: 1\ncpu MHz\t\t: 4200.500\n"), 4200.5);
+        QCOMPARE(parseClock(""), 0.0);
+    }
+
+    void temperatureComesFromTheProcessorSensor()
+    {
+        QTemporaryDir folder;
+        const auto write = [&folder](const QString &path, const QByteArray &text) {
+            QDir(folder.path()).mkpath(QFileInfo(path).path());
+            QFile file(folder.filePath(path));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(text);
+        };
+        QVERIFY(!temperature(folder.path()));
+        write(QStringLiteral("hwmon0/name"), "nvme\n");
+        write(QStringLiteral("hwmon0/temp1_input"), "31000\n");
+        QVERIFY(!temperature(folder.path()));
+        write(QStringLiteral("hwmon1/name"), "k10temp\n");
+        write(QStringLiteral("hwmon1/temp1_input"), "52400\n");
+        QCOMPARE(temperature(folder.path()).value(), 52);
+    }
+
+    void batteryIsMissingOnDesktops()
+    {
+        QTemporaryDir folder;
+        QVERIFY(!battery(folder.path()));
+        QVERIFY(QDir(folder.path()).mkpath(QStringLiteral("BAT0")));
+        QFile file(folder.filePath(QStringLiteral("BAT0/capacity")));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("87\n");
+        file.close();
+        QCOMPARE(battery(folder.path()).value().percent, 87);
+        QVERIFY(!battery(folder.path())->discharging);
+        QFile status(folder.filePath(QStringLiteral("BAT0/status")));
+        QVERIFY(status.open(QIODevice::WriteOnly));
+        status.write("Discharging\n");
+        status.close();
+        QVERIFY(battery(folder.path())->discharging);
+    }
+
+    void uptimeIsShort()
+    {
+        QCOMPARE(formatUptime("59.1 3"), QStringLiteral("0 min"));
+        QCOMPARE(formatUptime("4980 3"), QStringLiteral("1 h 23 min"));
+        QCOMPARE(formatUptime("190000 3"), QStringLiteral("2 T 4 h"));
+    }
+
     void valuesAreReadable()
     {
+        QLocale::setDefault(QLocale(QLocale::German, QLocale::Germany));
         QCOMPARE(formatRate(2048), QStringLiteral("2 KB/s"));
-        QCOMPARE(formatRate(3.5 * 1024 * 1024), QStringLiteral("3.5 MB/s"));
+        QCOMPARE(formatRate(3.5 * 1024 * 1024), QStringLiteral("3,5 MB/s"));
         QCOMPARE(formatMemory(2048), QStringLiteral("2 MB"));
-        QCOMPARE(formatMemory(1536 * 1024), QStringLiteral("1.5 GB"));
+        QCOMPARE(formatMemory(1536 * 1024), QStringLiteral("1,5 GB"));
     }
 
     void missingFileIsEmpty() { QVERIFY(readFile(QStringLiteral("/gibt/es/nicht")).isEmpty()); }

@@ -25,7 +25,7 @@ jobs:
       LANG: C.UTF-8
     steps:
       - uses: actions/checkout@v4
-      - run: apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build qt6-base-dev qt6-base-private-dev libqtermwidget6-2-dev libutf8proc-dev liblayershellqtinterface-dev fonts-jetbrains-mono
+      - run: apt-get update && apt-get install -y --no-install-recommends g++ cmake ninja-build qt6-base-dev qt6-base-private-dev libqtermwidget6-2-dev libutf8proc-dev liblayershellqtinterface-dev fonts-jetbrains-mono fonts-ibm-plex
       - run: cmake -S zentrale -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build
       - run: ctest --test-dir build --output-on-failure

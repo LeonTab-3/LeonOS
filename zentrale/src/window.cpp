@@ -1,54 +1,76 @@
 #include "window.h"
 
+#include "dissolve.h"
 #include "gauges.h"
+#include "header.h"
 #include "launcher.h"
+#include "motion.h"
+#include "pulse.h"
 #include "terminals.h"
 #include "theme.h"
 
-#include <QDateTime>
 #include <QDragEnterEvent>
 #include <QHBoxLayout>
-#include <QLabel>
 #include <QLocale>
 #include <QMimeData>
 #include <QPainter>
-#include <QPushButton>
-#include <QSysInfo>
+#include <QShortcut>
+#include <QStorageInfo>
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <numeric>
+
 namespace {
-constexpr int refreshInterval = 1500;
-constexpr int gridSize = 48;
-constexpr int sideWidth = 290;
-constexpr int spacing = 16;
+constexpr int refreshInterval = 1000;
+constexpr int launcherWidth = 264;
+constexpr int gaugeWidth = 340;
+constexpr double megahertzPerGigahertz = 1000;
+
+// Senkrechte Haarlinie zwischen zwei Spalten
+class Divider : public QWidget
+{
+public:
+    Divider() { setFixedWidth(1); }
+
+protected:
+    void paintEvent(QPaintEvent *) override { QPainter(this).fillRect(rect(), Theme::instance().line()); }
+};
 }
 
 Window::Window(const QList<Shell> &shells, QWidget *parent)
     : QWidget(parent)
+    , m_header(new Header)
+    , m_launcher(new Launcher)
+    , m_terminals(new Terminals(shells))
 {
     setAcceptDrops(true);
     setWindowTitle(QStringLiteral("LeonOS Zentrale"));
-
-    auto *launcher = new Launcher;
-    launcher->setFixedWidth(sideWidth - 40);
-    connect(launcher, &Launcher::requested, this, &Window::launch);
-    m_terminals = new Terminals(shells);
+    m_launcher->setFixedWidth(launcherWidth);
+    connect(m_launcher, &Launcher::requested, this, &Window::launch);
+    connect(m_launcher, &Launcher::dismissed, this, [this] { m_terminals->open(m_terminals->current()); });
+    addShortcuts();
 
     auto *columns = new QHBoxLayout;
-    columns->setSpacing(spacing);
-    columns->addWidget(launcher);
+    columns->setSpacing(0);
+    columns->addWidget(m_launcher);
+    columns->addWidget(new Divider);
     columns->addWidget(m_terminals, 1);
+    columns->addWidget(new Divider);
     columns->addWidget(createGauges());
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(spacing + 4, spacing, spacing + 4, spacing);
-    layout->setSpacing(spacing);
-    layout->addWidget(createHeader());
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(m_header);
     layout->addLayout(columns, 1);
 
-    connect(&Theme::instance(), &Theme::changed, this, &Window::restyle);
-    restyle();
+    connect(&Theme::instance(), &Theme::aboutToChange, this, [this] {
+        if (isVisible() && !motion::reduced()) {
+            new Dissolve(grab(), this);
+        }
+    });
+    connect(&Theme::instance(), &Theme::changed, this, qOverload<>(&QWidget::update));
 
     auto *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &Window::refresh);
@@ -57,56 +79,31 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
     m_terminals->open(0);
 }
 
+void Window::addShortcuts()
+{
+    // Das Terminal braucht die Tabulatortaste selbst, deshalb ein eigener Weg zur Startspalte.
+    auto *start = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Alt+0")), this);
+    connect(start, &QShortcut::activated, m_launcher, &Launcher::focusFirst);
+}
+
 Terminals *Window::terminals() const
 {
     return m_terminals;
 }
 
-QWidget *Window::createHeader()
-{
-    auto *header = new QWidget;
-    auto *layout = new QHBoxLayout(header);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(18);
-
-    m_brand = new QLabel(QStringLiteral("LEON<b>OS</b>"));
-    m_brand->setFont(Theme::font(20));
-    m_date = new QLabel;
-    m_date->setFont(Theme::font(10));
-    m_clock = new QLabel;
-    m_clock->setFont(Theme::font(20, true));
-    m_color = new QPushButton;
-    m_color->setFont(Theme::font(9, true));
-    m_color->setFocusPolicy(Qt::NoFocus);
-    m_color->setToolTip(QStringLiteral("Farbe wechseln"));
-    connect(m_color, &QPushButton::clicked, &Theme::instance(), &Theme::next);
-
-    auto *machine = new QLabel(QStringLiteral("%1  ·  KERNEL %2").arg(QSysInfo::machineHostName().toUpper(), QSysInfo::kernelVersion()));
-    machine->setFont(Theme::font(10));
-
-    layout->addWidget(m_brand);
-    layout->addWidget(machine);
-    layout->addStretch();
-    layout->addWidget(m_color);
-    layout->addWidget(m_date);
-    layout->addWidget(m_clock);
-    return header;
-}
-
 QWidget *Window::createGauges()
 {
     auto *column = new QWidget;
-    column->setFixedWidth(sideWidth + 20);
+    column->setFixedWidth(gaugeWidth);
     auto *layout = new QVBoxLayout(column);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(spacing);
-    m_mane = new ManeGauge;
-    m_memory = new MemoryBar;
-    m_memory->setFixedHeight(84);
+    layout->setSpacing(0);
+    m_cores = new CoreMap;
+    m_usages = new UsageList;
     m_network = new NetworkGraph;
     m_processes = new ProcessList;
-    layout->addWidget(m_mane, 5);
-    layout->addWidget(m_memory);
+    layout->addWidget(m_cores, 5);
+    layout->addWidget(m_usages);
     layout->addWidget(m_network, 3);
     layout->addWidget(m_processes, 4);
     return column;
@@ -114,17 +111,45 @@ QWidget *Window::createGauges()
 
 void Window::refresh()
 {
-    updateClock();
+    m_header->refresh();
+    const auto battery = metrics::battery();
+    m_launcher->pulse()->setSaving(battery && battery->discharging);
+    refreshProcessor();
+    refreshNetwork();
 
+    const metrics::Memory memory = metrics::parseMemory(metrics::readFile(QStringLiteral("/proc/meminfo")));
+    const QStorageInfo disk(QStringLiteral("/"));
+    const quint64 total = quint64(disk.bytesTotal()) / 1024;
+    m_usages->setUsages({{QStringLiteral("Arbeitsspeicher"), memory.usedKiB, memory.totalKiB},
+                         {QStringLiteral("Festplatte"), total - quint64(disk.bytesFree()) / 1024, total}});
+    m_processes->setProcesses(metrics::largestProcesses(m_processes->capacity()));
+}
+
+void Window::refreshProcessor()
+{
     const QList<metrics::CpuTimes> cpu = metrics::parseCpu(metrics::readFile(QStringLiteral("/proc/stat")));
     QList<double> loads;
     for (int core = 0; core < cpu.size(); ++core) {
         loads.append(core < m_lastCpu.size() ? metrics::load(m_lastCpu[core], cpu[core]) : 0.0);
     }
     m_lastCpu = cpu;
-    m_mane->setLoads(loads);
-    m_memory->setMemory(metrics::parseMemory(metrics::readFile(QStringLiteral("/proc/meminfo"))));
+    m_cores->addSample(loads);
+    if (!loads.isEmpty()) {
+        m_launcher->pulse()->setLoad(std::accumulate(loads.begin(), loads.end(), 0.0) / double(loads.size()));
+    }
 
+    QStringList details = {QStringLiteral("%1 Kerne").arg(cpu.size())};
+    if (const double clock = metrics::parseClock(metrics::readFile(QStringLiteral("/proc/cpuinfo"))); clock > 0) {
+        details.append(QLocale().toString(clock / megahertzPerGigahertz, 'f', 1) + QStringLiteral(" GHz"));
+    }
+    if (const auto celsius = metrics::temperature()) {
+        details.append(QStringLiteral("%1 °C").arg(*celsius));
+    }
+    m_cores->setDetail(details.join(QStringLiteral("   ")));
+}
+
+void Window::refreshNetwork()
+{
     const metrics::Traffic traffic = metrics::parseTraffic(metrics::readFile(QStringLiteral("/proc/net/dev")));
     if (m_sinceSample.isValid() && m_sinceSample.elapsed() > 0) {
         const double seconds = double(m_sinceSample.elapsed()) / 1000;
@@ -136,52 +161,42 @@ void Window::refresh()
     }
     m_lastTraffic = traffic;
     m_sinceSample.restart();
-    m_processes->setProcesses(metrics::largestProcesses(m_processes->capacity()));
-}
-
-void Window::updateClock()
-{
-    const QDateTime now = QDateTime::currentDateTime();
-    m_clock->setText(now.toString(QStringLiteral("HH:mm")));
-    m_date->setText(QLocale().toString(now, QStringLiteral("dddd, d. MMMM")).toUpper());
-}
-
-void Window::restyle()
-{
-    const Palette &colors = Theme::instance().palette();
-    m_color->setText(QStringLiteral("◆ ") + colors.name);
-    const QString accent = colors.accent.name();
-    for (QLabel *label : {m_brand, m_clock}) {
-        label->setStyleSheet(QStringLiteral("color: %1;").arg(accent));
-    }
-    setStyleSheet(QStringLiteral("QLabel { color: %1; }").arg(colors.bright.name()));
-    m_color->setStyleSheet(QStringLiteral("QPushButton { color: %1; background: transparent; border: 1px solid %2; padding: 5px 12px; }"
-                                          "QPushButton:hover { background: %2; }")
-                               .arg(accent, Theme::instance().faded(0.4).name(QColor::HexArgb)));
-    update();
 }
 
 void Window::paintEvent(QPaintEvent *)
 {
-    QPainter painter(this);
-    painter.fillRect(rect(), Theme::instance().palette().background);
-    painter.setPen(QPen(Theme::instance().faded(0.16), 2));
-    for (int x = gridSize / 2; x < width(); x += gridSize) {
-        for (int y = gridSize / 2; y < height(); y += gridSize) {
-            painter.drawPoint(x, y);
-        }
+    QPainter(this).fillRect(rect(), Theme::instance().palette().background);
+}
+
+void Window::showEvent(QShowEvent *event)
+{
+    QWidget::showEvent(event);
+    if (m_revealed || motion::reduced()) {
+        return;
     }
+    // Beim Anmelden setzt sich die Zentrale aus Quadraten zusammen.
+    m_revealed = true;
+    QPixmap cover(size());
+    cover.fill(Theme::instance().palette().background);
+    new Dissolve(cover, this);
 }
 
 void Window::dragEnterEvent(QDragEnterEvent *event)
 {
     if (event->mimeData()->hasUrls()) {
         event->acceptProposedAction();
+        m_launcher->setDropActive(true);
     }
+}
+
+void Window::dragLeaveEvent(QDragLeaveEvent *)
+{
+    m_launcher->setDropActive(false);
 }
 
 void Window::dropEvent(QDropEvent *event)
 {
+    m_launcher->setDropActive(false);
     QStringList arguments = {QStringLiteral("--gui"), QStringLiteral("open")};
     for (const QUrl &url : event->mimeData()->urls()) {
         if (url.isLocalFile()) {
