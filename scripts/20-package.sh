@@ -34,7 +34,8 @@ prepare_stage "$REPO_ROOT/pkg" pkg
 log "Erzeuge Grafiken"
 python3 "$REPO_ROOT/assets/generate.py" "$art"
 share="$stage/usr/share"
-mkdir -p "$share/leonos" "$share/icons/hicolor/scalable/apps"
+mkdir -p "$share/leonos" "$share/icons/hicolor/scalable/apps" \
+  "$share/wallpapers/LeonOS/contents/images" "$share/flatpak/remotes.d"
 cp "$art/leonos.svg" "$art/leonos-claude.svg" "$share/icons/hicolor/scalable/apps/"
 rsvg-convert -w 160 "$art/logo.svg" -o "$share/plymouth/themes/leonos/logo.png"
 rsvg-convert -w 3840 "$art/wallpaper.svg" -o "$share/wallpapers/LeonOS/contents/images/3840x2160.png"
