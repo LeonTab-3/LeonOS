@@ -3,6 +3,7 @@
 #include "theme.h"
 
 #include <QImageReader>
+#include <QScreen>
 #include <QPainter>
 #include <QPainterPath>
 
@@ -119,16 +120,18 @@ QPixmap Scene::background() const
     return result;
 }
 
-void Scene::loadBackground(QSize pixels)
+// Zugeschnitten wird wie beim Hintergrund von Plasma auf den ganzen Bildschirm, sonst
+// entsteht an der Leiste eine sichtbare Kante.
+void Scene::loadBackground(QSize pixels, QSize screen)
 {
     if (m_sharp.size() == pixels) {
         return;
     }
     QImageReader reader(Theme::instance().wallpaper());
     if (reader.canRead()) {
-        const QSize filled = reader.size().scaled(pixels, Qt::KeepAspectRatioByExpanding);
+        const QSize filled = reader.size().scaled(screen, Qt::KeepAspectRatioByExpanding);
         const QImage image = reader.read().scaled(filled, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
-        const QPoint corner((filled.width() - pixels.width()) / 2, (filled.height() - pixels.height()) / 2);
+        const QPoint corner((filled.width() - screen.width()) / 2, (filled.height() - screen.height()) / 2);
         m_sharp = image.copy(QRect(corner, pixels)).convertToFormat(QImage::Format_RGB32);
     } else {
         m_sharp = fallback(pixels);
@@ -139,7 +142,9 @@ void Scene::loadBackground(QSize pixels)
 void Scene::render(const QWidget *window)
 {
     m_ratio = window->devicePixelRatio();
-    loadBackground((QSizeF(window->size()) * m_ratio).toSize().expandedTo({1, 1}));
+    const QSize pixels = (QSizeF(window->size()) * m_ratio).toSize().expandedTo({1, 1});
+    const QSize screen = window->screen() ? (QSizeF(window->screen()->size()) * m_ratio).toSize() : pixels;
+    loadBackground(pixels, screen.expandedTo(pixels));
     const QList<const QWidget *> glassy = panels(window);
 
     // Alle Schatten zusammen, klein gemalt und dann weichgezeichnet

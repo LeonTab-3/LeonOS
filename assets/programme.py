@@ -11,7 +11,7 @@ from farben import VISITED, WORLDS, World, mix
 from glas import BLACK, WHITE, Look, Sheet, attributes
 
 # Deckkraft der Fenster. Den Wert teilen sich Programme und Fensterrahmen, siehe rahmen/src/frame.cpp.
-WINDOW_OPACITY = 0.92
+WINDOW_OPACITY = 0.97
 MENU_OPACITY = 0.94
 BASE_OPACITY = 0.55
 MENU_CORNER, MENU_SHADOW = 10, 16

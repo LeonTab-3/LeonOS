@@ -1,0 +1,3 @@
+# Breite Statusleiste: In der schwebenden wird die Anzahl abgeschnitten.
+[General]
+ShowStatusBar=FullWidth

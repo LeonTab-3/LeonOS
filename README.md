@@ -17,7 +17,7 @@ Die Zentrale liegt hinter allen Fenstern. Normale Programme öffnen sich darübe
 - **Fünf Terminals:** Linux (bash), Windows CMD, PowerShell, zsh wie auf dem Mac und Claude Code. Umschalten mit `Strg+Alt+1` bis `5`.
 - **Messwerte live:** Prozessor je Kern, Speicher als Blasen, die sich füllen, Netz und Prozesse. Mit der Maus darüber erscheint der genaue Wert.
 - **Dateien hineinziehen:** LeonOS erkennt am Inhalt, was es ist, und startet oder installiert es.
-- **Vier Farbwelten:** Aurora, Blut, Phosphor und Mono, umschaltbar oben rechts.
+- **Vier Farbwelten:** Aurora, Blut, Phosphor und Mono, umschaltbar oben rechts. Fenster und Leiste behalten dabei die Farben von Aurora.
 - **Ganz ohne Maus:** `Strg+Alt+0` springt in die Startspalte, Pfeiltasten wählen, `Esc` führt zurück ins Terminal.
 
 ## Alles aus einem Guss

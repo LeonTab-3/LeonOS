@@ -17,6 +17,7 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPainter>
+#include <QProcess>
 #include <QShortcut>
 #include <QStorageInfo>
 #include <QTimer>
@@ -75,6 +76,10 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
         m_sceneOutdated = true;
         styleToolTips();
         update();
+        // Der Hintergrund hinter der Leiste gehört zu Plasma und wechselt mit.
+        if (QGuiApplication::platformName() == QLatin1String("wayland")) {
+            QProcess::startDetached(QStringLiteral("plasma-apply-wallpaperimage"), {Theme::instance().wallpaper()});
+        }
     });
 
     auto *timer = new QTimer(this);

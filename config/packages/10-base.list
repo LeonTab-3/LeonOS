@@ -37,6 +37,8 @@ sudo
 bash-completion
 locales
 language-pack-de
+# Übersetzte Ordnernamen wie Dokumente und Musik
+language-pack-gnome-de
 language-pack-en
 console-setup
 keyboard-configuration

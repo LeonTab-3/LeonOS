@@ -34,7 +34,7 @@ constexpr double buttonWidth = 31;
 constexpr double sideMargin = 7;
 constexpr double titleGap = 12;
 // Dieselbe Deckkraft wie WINDOW_OPACITY in assets/programme.py, sonst sieht man eine Kante zum Fenster.
-constexpr float glassOpacity = 0.92F;
+constexpr float glassOpacity = 0.97F;
 constexpr float edgeOpacity = 0.20F;
 constexpr double activeShadow = 0.62;
 constexpr double restingShadow = 0.36;

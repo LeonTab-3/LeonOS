@@ -38,7 +38,7 @@ public:
     QPixmap background() const;
 
 private:
-    void loadBackground(QSize pixels);
+    void loadBackground(QSize pixels, QSize screen);
 
     QImage m_sharp;
     QImage m_soft;
