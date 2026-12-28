@@ -22,8 +22,9 @@ from farben import (
 )
 
 WIDTH, HEIGHT, PITCH = 3840, 2160, 24
-# Mittelpunkt der Wellen, gemessen in Bildhöhen
-SOURCE = (1.26, 0.56)
+# Mitte des Wurfsterns, gemessen in Bildhöhen, seine Klingen, deren Schärfe und die Drehung
+SOURCE = (1.27, 0.5)
+BLADES, SHARPNESS, TILT = 4, 0.95, 0.3
 
 # Das Zeichen im Raster von 24 Einheiten, dieselben Maße wie in zentrale/src/icons.cpp:
 # ein L, in dessen Ecke der Cursor steht.
@@ -69,13 +70,13 @@ def heat(value: float) -> str:
     return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in zip(rgb(RAMP[lower]), rgb(RAMP[lower + 1]), strict=True))
 
 
-def interference(x: float, y: float) -> float:
-    """Ringe um eine Quelle rechts der Mitte, von einer zweiten Welle leicht gestört."""
-    distance = math.hypot(x - SOURCE[0], y - SOURCE[1])
-    ring = math.sin(distance * 46)
-    other = math.sin(math.hypot(x - 2.1, y + 0.5) * 30)
-    wave = 0.5 + 0.36 * ring + 0.14 * other
-    return wave**1.8 * math.exp(-((distance / 0.62) ** 2))
+def throwing_star(x: float, y: float) -> float:
+    """Wurfstern aus Klingen, der sich in Ringen nach außen wiederholt. Dieselbe Form wie Pulse in der Zentrale."""
+    across, down = x - SOURCE[0], y - SOURCE[1]
+    turn = (math.atan2(down, across) - TILT) * BLADES / math.tau
+    valley = 1 - abs(turn % 1 * 2 - 1)
+    distance = math.hypot(across, down) * (1 + SHARPNESS * valley)
+    return (0.5 + 0.5 * math.sin(distance * 40)) ** 2.4 * math.exp(-((distance / 0.66) ** 2))
 
 
 def wallpaper(top: int = 0, height: int = HEIGHT) -> str:
@@ -84,8 +85,8 @@ def wallpaper(top: int = 0, height: int = HEIGHT) -> str:
     for row in range(top // PITCH, (top + height) // PITCH):
         for column in range(WIDTH // PITCH):
             x, y = (column + 0.5) * PITCH, (row + 0.5) * PITCH
-            value = interference(x / HEIGHT, y / HEIGHT)
-            size = round(3 + 15 * value)
+            value = throwing_star(x / HEIGHT, y / HEIGHT)
+            size = round(2 + 17 * value)
             dots.append(block(x - size / 2, y - top - size / 2, size, size, heat(0.06 + 0.86 * value)))
     return svg(WIDTH, height, block(0, 0, WIDTH, height, BACKGROUND) + "".join(dots))
 

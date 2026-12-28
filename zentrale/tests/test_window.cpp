@@ -76,7 +76,7 @@ private Q_SLOTS:
     void failureStaysReadableUntilConfirmed()
     {
         // Claude Code beendet sich zum Beispiel ohne Internet. Die Meldung darf nicht wegspringen.
-        Terminals terminals({shells.first(), {QStringLiteral("F"), QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exit 3")}, {}}});
+        Terminals terminals({shells.first(), {QStringLiteral("F"), QStringLiteral("/bin/sh"), {QStringLiteral("-c"), QStringLiteral("exit 3")}, {}, {}, true}});
         terminals.show();
         terminals.open(1);
         QTest::qWait(1200);

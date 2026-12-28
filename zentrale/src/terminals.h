@@ -15,6 +15,8 @@ struct Shell {
     QString package;
     // Umgebungsvariablen, die das Programm nicht erben darf
     QStringList unset = {};
+    // Hält die letzte Meldung fest, wenn das Programm gleich nach dem Start scheitert
+    bool showsFailure = false;
 };
 
 // Terminal-Bereich mit einem Reiter je Welt. Ein Terminal startet erst,

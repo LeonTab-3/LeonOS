@@ -55,10 +55,10 @@ rsvg-convert "$art/auswahl-rand.svg" -o "$grub/auswahl_w.png"
 plex="$BUILD_DIR/devroot/usr/share/fonts/truetype/ibm-plex"
 mono="$BUILD_DIR/devroot/usr/share/fonts/truetype/jetbrains-mono"
 grub_font() { grub-mkfont --size "$2" ${4:+--name "$4"} --range 0x20-0x7e,0xa0-0x17f,0x2010-0x2026,0x2190-0x2193 --output "$grub/$1.pf2" "$3"; }
-grub_font sans-16 16 "$plex/IBMPlexSans-Regular.ttf"
-grub_font sans-20 20 "$plex/IBMPlexSans-Regular.ttf"
+grub_font schrift-16 16 "$plex/IBMPlexMono-Regular.ttf"
+grub_font schrift-20 20 "$plex/IBMPlexMono-Regular.ttf"
 # Eigener Name, sonst hält GRUB den halbfetten Schnitt für den normalen
-grub_font halbfett-20 20 "$plex/IBMPlexSans-SemiBold.ttf" "LeonOS Auswahl"
+grub_font halbfett-20 20 "$plex/IBMPlexMono-SemiBold.ttf" "LeonOS Auswahl"
 grub_font mono-16 16 "$mono/JetBrainsMono-Regular.ttf"
 
 cp "$REPO_ROOT/config/keys/flathub.flatpakrepo" "$share/flatpak/remotes.d/"

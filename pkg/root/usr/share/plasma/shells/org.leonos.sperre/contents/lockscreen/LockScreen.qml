@@ -24,6 +24,8 @@ Item {
     readonly property real edge: Math.max(48, width * 0.08)
     // Zwischen Absenden und Antwort
     property bool busy: false
+    // In der Pause nach einem Fehlversuch abgeschickt, wird danach beantwortet
+    property bool waiting: false
     // Konto ohne Passwort: Ein Knopf genügt, von allein geht die Sperre nicht auf.
     property bool open: false
 
@@ -31,7 +33,9 @@ Item {
     function focusInput() { (open ? unlock : password).forceActiveFocus(); }
     function reject() {
         busy = false;
-        notice.text = say("Das Passwort stimmt nicht. Versuch es noch einmal.", "Wrong password. Please try again.");
+        waiting = false;
+        // Nennt PAM selbst einen Grund, etwa ein gesperrtes Konto, bleibt der stehen.
+        notice.text = notice.text || say("Das Passwort stimmt nicht. Versuch es noch einmal.", "Wrong password. Please try again.");
         password.clear();
         pause.restart();
         focusInput();
@@ -64,12 +68,20 @@ Item {
             if (kind === 0)
                 root.reject();
         }
+        // Fingerabdruck oder Karte nicht erkannt
+        function onNoninteractiveError(kind, source) { notice.text = source.errorMessage; }
         function onInfoMessageChanged() { notice.text = authenticator.infoMessage; }
         function onErrorMessageChanged() { notice.text = authenticator.errorMessage; }
         function onPromptForSecretChanged() {
-            // In der Pause abgeschickt: jetzt prüfen.
-            if (root.busy)
+            if (root.waiting) {
+                root.waiting = false;
                 authenticator.respond(password.text);
+            } else if (root.busy) {
+                // PAM fragt nach etwas Weiterem, zum Beispiel einem Einmalcode.
+                root.busy = false;
+                password.clear();
+                root.focusInput();
+            }
         }
     }
     onClearPassword: password.clear()
@@ -78,7 +90,29 @@ Item {
     Timer {
         id: pause
         interval: 3000
-        onTriggered: authenticator.startAuthenticating()
+        onTriggered: {
+            authenticator.startAuthenticating();
+            // Lief die Anfrage schon, kommt keine neue Frage mehr.
+            if (root.waiting)
+                authenticator.respond(password.text);
+        }
+    }
+    // Bleibt eine Antwort aus, darf niemand ausgesperrt sein.
+    Timer {
+        interval: 20000
+        running: root.busy && !pause.running
+        onTriggered: {
+            root.busy = false;
+            root.waiting = false;
+            authenticator.startAuthenticating();
+            root.focusInput();
+        }
+    }
+    // Ein halb getipptes Passwort bleibt nicht stehen.
+    Timer {
+        id: forget
+        interval: 30000
+        onTriggered: if (!root.busy) password.clear()
     }
 
     // Das Hintergrundbild zeichnet kscreenlocker_greet. Auf einem hellen Foto bleibt die Schrift so lesbar.
@@ -141,13 +175,20 @@ Item {
             action: root.say("Entsperren", "Unlock")
             busy: root.busy
             focus: true
+            onTextChanged: forget.restart()
+            Keys.onEscapePressed: clear()
             onAccepted: {
                 if (busy)
                     return;
                 root.busy = true;
                 notice.text = "";
-                if (!pause.running)
-                    authenticator.respond(text);
+                if (pause.running) {
+                    root.waiting = true;
+                    return;
+                }
+                // Läuft schon eine Anfrage, bewirkt der Start nichts.
+                authenticator.startAuthenticating();
+                authenticator.respond(text);
             }
         }
         Choice {

@@ -4,21 +4,22 @@ Themen, die keinen Python-Code lesen können (SDDM, GRUB, Plymouth, Calamares),
 nennen dieselben Werte. tests/test_design.py prüft, dass keine fremden dazukommen.
 """
 
-BACKGROUND = "#07090c"
-RAISED = "#0f151a"
-LINE = "#232629"
-TEXT = "#e6eef2"
-MUTED = "#82929c"
-ACCENT = "#8fe3ff"
-ALERT = "#ff6b3d"
+BACKGROUND = "#000000"
+RAISED = "#120b0c"
+LINE = "#2a1f21"
+TEXT = "#ece7e7"
+MUTED = "#9a8f90"
+ACCENT = "#ff2e3e"
+ALERT = "#ffb020"
 GOOD = "#7fd99a"
 VISITED = "#c49bf2"
 
 # Farbverlauf für Messwerte und Wellen, von ruhig bis voll ausgelastet
-RAMP = ("#0e1b26", "#123f5c", "#1f86b0", "#8fe3ff", "#ffffff")
+RAMP = ("#1a0507", "#5c0b14", "#b31324", "#ff2e3e", "#fff1ef")
 
-# Die acht Grundfarben im Terminal, dieselben wie in zentrale/src/theme.cpp
-TERMINAL = ("#1c242b", "#f2706b", GOOD, "#e9c46a", "#74a9f7", VISITED, ACCENT, "#c9d4da")
+# Die acht Grundfarben im Terminal, dieselben wie in zentrale/src/theme.cpp.
+# Helles Cyan (Farbe 14) trägt die Akzentfarbe: Eingabezeile und Begrüßung nutzen sie.
+TERMINAL = ("#2a1f21", "#f2706b", GOOD, "#e9c46a", "#74a9f7", VISITED, "#6cc7d4", "#d6cdce")
 
 
 def rgb(color: str) -> tuple[int, int, int]:
@@ -82,9 +83,10 @@ def plasma_defaults() -> str:
 def terminal_scheme() -> str:
     """Farbschema für Konsole."""
     colors = {"Background": BACKGROUND, "BackgroundIntense": RAISED, "Foreground": TEXT, "ForegroundIntense": TEXT}
+    intense = {0: MUTED, 6: ACCENT, 7: TEXT}
     for index, color in enumerate(TERMINAL):
         colors[f"Color{index}"] = color
-        colors[f"Color{index}Intense"] = MUTED if index == 0 else TEXT if index == 7 else color
+        colors[f"Color{index}Intense"] = intense.get(index, color)
     lines = ["[General]", "Description=LeonOS", "Opacity=1", ""]
     for name, color in colors.items():
         lines += [f"[{name}]", f"Color={kde(color)}", ""]

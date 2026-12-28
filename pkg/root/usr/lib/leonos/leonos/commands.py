@@ -20,6 +20,7 @@ BOX_IMAGES = {
     "fedora": "registry.fedoraproject.org/fedora-toolbox:latest",
     "arch": "docker.io/library/archlinux:latest",
     "kali": "docker.io/kalilinux/kali-rolling:latest",
+    "blackarch": "docker.io/blackarchlinux/blackarch:latest",
 }
 
 

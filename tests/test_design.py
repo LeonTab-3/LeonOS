@@ -94,8 +94,8 @@ def test_grub_menu_names_only_generated_fonts():
     theme = (THEMES["grub"] / "theme.txt").read_text()
     assert set(re.findall(r'font[:=]? ?=? ?"([^"]+)"', theme)) == {
         "JetBrains Mono Regular 16",
-        "IBM Plex Sans Regular 16",
-        "IBM Plex Sans Regular 20",
+        "IBM Plex Mono Regular 16",
+        "IBM Plex Mono Regular 20",
         "LeonOS Auswahl Regular 20",
     }
     assert "terminal-box" not in theme, "ein leerer Wert verwirft das ganze Menü"

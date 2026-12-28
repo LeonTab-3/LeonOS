@@ -5,22 +5,22 @@
 
 # Nur die Vorgabe von Ubuntu wird ersetzt, eine eigene Eingabezeile bleibt.
 case "$PS1" in
-  *'\u@\h'*) PS1='\[\033[36m\]\w\[\033[0m\] \[\033[1m\]\$\[\033[0m\] ' ;;
+  *'\u@\h'*) PS1='\[\033[96m\]\w\[\033[0m\] \[\033[1m\]\$\[\033[0m\] ' ;;
 esac
 
 leonos_begruessung() {
   # Das Zeichen besteht aus Leerzeichen mit Hintergrundfarbe, so bleibt es ohne Nähte.
-  local hell='\033[107m' eis='\033[46m' leise='\033[90m' aus='\033[0m' name
+  local hell='\033[107m' akzent='\033[106m' leise='\033[90m' aus='\033[0m' name
   name="$(. /etc/os-release && printf '%s' "$PRETTY_NAME")"
   printf '\n  %b    %b\n  %b    %b\n  %b    %b\n  %b    %b\n\n' \
-    "$hell  $aus  $eis    $aus" "\033[1m$name$aus" \
-    "$hell  $aus  $eis    $aus" "${leise}Kernel  $aus$(uname -r)" \
+    "$hell  $aus  $akzent    $aus" "\033[1m$name$aus" \
+    "$hell  $aus  $akzent    $aus" "${leise}Kernel  $aus$(uname -r)" \
     "$hell  $aus      " "${leise}Nutzer  $aus$(id -un)" \
     "$hell        $aus" "${leise}Hilfe   ${aus}leon --help"
-  printf '  \033[36m%-18s\033[0m%s\n' \
+  printf '  \033[96m%-20s\033[0m%s\n' \
     'leon open DATEI' 'exe, deb, rpm, AppImage und mehr öffnen' \
     'leon games' 'Steam und andere Spiele-Apps holen' \
-    'leon box kali' 'Kali, Arch, Fedora, Debian oder Ubuntu' \
+    'leon box blackarch' 'BlackArch, Kali, Arch, Fedora und mehr' \
     'leon status' 'zeigt, was dieses System kann' \
     'claude' 'Claude Code'
   printf '\n'

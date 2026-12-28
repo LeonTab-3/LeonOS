@@ -1,7 +1,7 @@
 # Startmenü von LeonOS. Die dunkle linke Seite des Hintergrunds trägt das Menü.
 desktop-image: "hintergrund.png"
 desktop-image-scale-method: "crop"
-desktop-color: "#07090c"
+desktop-color: "#000000"
 title-text: ""
 terminal-font: "JetBrains Mono Regular 16"
 terminal-left: "8%"
@@ -17,10 +17,10 @@ terminal-height: "80%"
   top = 34%
   width = 560
   height = 44%
-  item_font = "IBM Plex Sans Regular 20"
-  item_color = "#82929c"
+  item_font = "IBM Plex Mono Regular 20"
+  item_color = "#9a8f90"
   selected_item_font = "LeonOS Auswahl Regular 20"
-  selected_item_color = "#e6eef2"
+  selected_item_color = "#ece7e7"
   selected_item_pixmap_style = "auswahl_*.png"
   item_height = 48
   item_padding = 0
@@ -37,6 +37,6 @@ terminal-height: "80%"
   top = 90%
   width = 560
   text = "Start in %d Sekunden"
-  font = "IBM Plex Sans Regular 16"
-  color = "#82929c"
+  font = "IBM Plex Mono Regular 16"
+  color = "#9a8f90"
 }

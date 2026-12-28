@@ -4,8 +4,12 @@ Vom Startmenü bis zum Terminal sieht alles aus wie ein Programm. Diese Regeln h
 
 ## Idee
 
+Schwarz, Blutrot und Terminalschrift, angelehnt an Systeme wie BlackArch, aber mit eigenem Motiv:
+ein Wurfstern, dessen Klingen in Ringen nach außen laufen. Er steht im Hintergrund und schlägt als
+Puls in der Zentrale, unter Last schneller.
+
 Alles besteht aus kleinen Quadraten im selben Raster: das Zeichen, der Hintergrund, die Messwerte,
-die Pfeile und die Punkte im Passwortfeld. Der helle Block im Zeichen ist ein Cursor. Er blinkt beim
+die Pfeile und die Punkte im Passwortfeld. Der rote Block im Zeichen ist ein Cursor. Er blinkt beim
 Start, im Ladebild und in jedem Eingabefeld.
 
 ## Farben
@@ -14,19 +18,20 @@ Die Farben stehen einmal in [`assets/farben.py`](../assets/farben.py).
 
 | Name | Wert | Wofür |
 |---|---|---|
-| `BACKGROUND` | `#07090c` | Grund aller Flächen |
-| `RAISED` | `#0f151a` | Felder, Knöpfe, gewählte Zeilen |
-| `LINE` | `#232629` | Haarlinien |
-| `TEXT` | `#e6eef2` | Text |
-| `MUTED` | `#82929c` | Nebensachen |
-| `ACCENT` | `#8fe3ff` | Fokus, Auswahl und die eine wichtigste Aktion |
-| `ALERT` | `#ff6b3d` | nur Warnungen und Fehler |
+| `BACKGROUND` | `#000000` | Grund aller Flächen |
+| `RAISED` | `#120b0c` | Felder, Knöpfe, gewählte Zeilen |
+| `LINE` | `#2a1f21` | Haarlinien |
+| `TEXT` | `#ece7e7` | Text |
+| `MUTED` | `#9a8f90` | Nebensachen |
+| `ACCENT` | `#ff2e3e` | Fokus, Auswahl und die eine wichtigste Aktion |
+| `ALERT` | `#ffb020` | nur Warnungen und Fehler, bernsteinfarben, damit sie sich vom Rot abheben |
 
 Text hat überall mindestens den Kontrast 4,5 : 1.
 
 ## Schrift
 
-IBM Plex Sans für die Oberfläche, JetBrains Mono nur im Terminal. Große Zahlen und Überschriften
+IBM Plex Mono für alles, was zu LeonOS selbst gehört, JetBrains Mono im Terminal. In Programmen und
+in den Formularen des Installers steht IBM Plex Sans, weil sich längere Texte damit besser lesen. Große Zahlen und Überschriften
 sind leicht, nur gewählte Einträge sind halbfett.
 
 ## Form und Bewegung

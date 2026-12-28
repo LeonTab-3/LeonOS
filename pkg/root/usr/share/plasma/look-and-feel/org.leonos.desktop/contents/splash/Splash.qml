@@ -10,14 +10,14 @@ Rectangle {
     readonly property bool animated: Kirigami.Units.longDuration > 1
     property int stage: 0
 
-    color: "#07090c"
+    color: "#000000"
 
     Mark {
         id: mark
         anchors.centerIn: parent
         width: 160
-        letter: "#e6eef2"
-        cursor: "#8fe3ff"
+        letter: "#ece7e7"
+        cursor: "#ff2e3e"
 
         SequentialAnimation on cursorOpacity {
             running: root.animated
@@ -38,7 +38,7 @@ Rectangle {
                 required property int index
                 width: 8
                 height: 8
-                color: index < root.stage ? "#8fe3ff" : "#232629"
+                color: index < root.stage ? "#ff2e3e" : "#2a1f21"
                 Behavior on color { enabled: root.animated; ColorAnimation { duration: 180 } }
             }
         }

@@ -16,7 +16,7 @@ Die Zentrale liegt hinter allen Fenstern. Normale Programme öffnen sich darübe
 - **Fünf Terminals:** Linux (bash), Windows CMD, PowerShell, zsh wie auf dem Mac und Claude Code. Umschalten mit `Strg+Alt+1` bis `5`.
 - **Messwerte live:** Prozessor je Kern, Speicher, Netz und Prozesse als Punktbild. Mit der Maus darüber erscheint der genaue Wert.
 - **Dateien hineinziehen:** LeonOS erkennt am Inhalt, was es ist, und startet oder installiert es.
-- **Vier Farbwelten:** Eis, Phosphor, Glut und Mono, umschaltbar oben rechts.
+- **Vier Farbwelten:** Blut, Eis, Phosphor und Mono, umschaltbar oben rechts.
 - **Ganz ohne Maus:** `Strg+Alt+0` springt in die Startspalte, Pfeiltasten wählen, `Esc` führt zurück ins Terminal.
 
 ## Was läuft
@@ -42,7 +42,7 @@ Die Zentrale liegt hinter allen Fenstern. Normale Programme öffnen sich darübe
 leon open setup.exe    # Datei starten oder installieren
 leon update            # Sicherungspunkt anlegen, dann alles aktualisieren
 leon games             # Steam, Heroic, Lutris oder Bottles holen
-leon box kali          # Kali, Arch, Fedora, Debian oder Ubuntu im Container
+leon box blackarch     # BlackArch, Kali, Arch, Fedora, Debian oder Ubuntu im Container
 leon boost             # Höchstleistung an oder aus
 leon drivers           # Grafiktreiber installieren
 leon status            # Was dieses System kann

@@ -42,7 +42,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 8
                     height: 8
-                    color: step.current || step.done ? "#8fe3ff" : "#232629"
+                    color: step.current || step.done ? "#ff2e3e" : "#2a1f21"
                     opacity: step.done ? 0.45 : 1
                 }
                 Text {
@@ -50,11 +50,11 @@ Rectangle {
                     text: step.display
                     elide: Text.ElideRight
                     color: Branding.styleString(step.current ? Branding.SidebarTextCurrent : Branding.SidebarText)
-                    font { family: "IBM Plex Sans"; pixelSize: 15; weight: step.current ? Font.DemiBold : Font.Normal }
+                    font { family: "IBM Plex Mono"; pixelSize: 15; weight: step.current ? Font.DemiBold : Font.Normal }
                 }
             }
         }
     }
 
-    Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: "#232629" }
+    Rectangle { anchors { top: parent.top; bottom: parent.bottom; right: parent.right } width: 1; color: "#2a1f21" }
 }

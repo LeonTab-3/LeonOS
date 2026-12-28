@@ -17,11 +17,13 @@ constexpr double fontSize = 11;
 constexpr int terminalMargin = 20;
 
 // Scheitert ein Programm kurz nach dem Start, bleibt seine Meldung stehen, bis jemand sie gelesen hat.
+// Shells brauchen das nicht: Sie enden mit dem Fehler des letzten Befehls, den man schon gesehen hat.
 constexpr auto keepFailure = R"(begin=$SECONDS
 "$@"
 code=$?
 if ((code != 0 && SECONDS - begin < 60)); then
   printf '\n\033[2mBeendet mit Fehler %d. Die Eingabetaste führt zurück.\033[0m\n' "$code"
+  stty sane
   read -r
 fi)";
 }
@@ -60,7 +62,7 @@ QList<Shell> Terminals::defaultShells()
          {QStringLiteral("TMPDIR")}},
         {QStringLiteral("PowerShell"), QStringLiteral("/usr/bin/pwsh"), {QStringLiteral("-NoLogo")}, QStringLiteral("powershell")},
         {QStringLiteral("Mac Zsh"), QStringLiteral("/usr/bin/zsh"), {}, QStringLiteral("zsh")},
-        {QStringLiteral("Claude Code"), QStringLiteral("/usr/bin/claude"), {}, QStringLiteral("claude-code")},
+        {QStringLiteral("Claude Code"), QStringLiteral("/usr/bin/claude"), {}, QStringLiteral("claude-code"), {}, true},
     };
 }
 
@@ -120,8 +122,10 @@ QTermWidget *Terminals::start(int index)
     for (const QString &name : shell.unset) {
         command << QStringLiteral("-u") << name;
     }
-    command << QStringLiteral("/bin/bash") << QStringLiteral("-c") << QString::fromUtf8(keepFailure) << shell.title
-            << shell.program << shell.arguments;
+    if (shell.showsFailure) {
+        command << QStringLiteral("/bin/bash") << QStringLiteral("-c") << QString::fromUtf8(keepFailure) << shell.title;
+    }
+    command << shell.program << shell.arguments;
     terminal->setShellProgram(command.takeFirst());
     terminal->setArgs(command);
     terminal->setWorkingDirectory(QDir::homePath());

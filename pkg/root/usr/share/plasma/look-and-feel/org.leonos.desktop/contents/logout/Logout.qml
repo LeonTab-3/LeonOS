@@ -2,6 +2,7 @@ import QtQuick
 import org.kde.coreaddons as KCoreAddons
 import org.kde.plasma.private.sessions
 
+import "countdown.js" as Countdown
 import "file:///usr/share/sddm/themes/leonos"
 
 // Beenden: dieselbe Kante und dieselben Teile wie Anmeldung und Sperrbildschirm.
@@ -48,7 +49,6 @@ Item {
 
     function say(de, en) { return german ? de : en; }
     function select(index) {
-        countdown.stop();
         list.itemAt((index + actions.length) % actions.length).forceActiveFocus();
     }
 
@@ -111,7 +111,8 @@ Item {
             textFormat: Text.PlainText
             color: tokens.muted
             text: countdown.running
-                ? root.say("%1 in %2 Sekunden", "%1 in %2 seconds").arg(root.actions[0].text).arg(root.remaining)
+                ? (root.remaining === 1 ? root.say("%1 in 1 Sekunde", "%1 in 1 second").arg(root.actions[0].text)
+                                        : root.say("%1 in %2 Sekunden", "%1 in %2 seconds").arg(root.actions[0].text).arg(root.remaining))
                 : account.fullName || account.loginName
             font { family: tokens.family; pixelSize: 17; features: { "tnum": 1 } }
             Accessible.role: Accessible.StaticText
@@ -149,7 +150,10 @@ Item {
                     // Alle Flächen gleich breit, damit man nicht genau auf das Wort zielen muss
                     width: Math.min(400, root.width - 2 * root.edge)
                     onClicked: modelData.run()
-                    onHoveredChanged: if (hovered) root.select(index)
+                    onHoveredChanged: if (hovered) { Countdown.stopAll(); root.select(index); }
+                    // Der erste Eintrag bekommt den Fokus schon beim Öffnen.
+                    onActiveFocusChanged: if (activeFocus && index > 0) Countdown.stopAll()
+                    Keys.onPressed: event => { Countdown.stopAll(); event.accepted = false; }
                     Keys.onDownPressed: root.select(index + 1)
                     Keys.onUpPressed: root.select(index - 1)
                 }
@@ -158,5 +162,8 @@ Item {
     }
 
     Shortcut { sequence: "Escape"; onActivated: root.cancelRequested() }
-    Component.onCompleted: list.itemAt(0).forceActiveFocus()
+    Component.onCompleted: {
+        Countdown.register(() => countdown.stop());
+        list.itemAt(0).forceActiveFocus();
+    }
 }

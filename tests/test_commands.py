@@ -1,3 +1,4 @@
+import pytest
 from leonos import commands
 
 
@@ -63,12 +64,13 @@ def test_boost_explains_missing_hardware_support(make_system):
     assert system.errors
 
 
-def test_box_creates_and_enters_container(make_system):
+@pytest.mark.parametrize("name, image", [("kali", "docker.io/kalilinux/kali-rolling:latest"), ("blackarch", "docker.io/blackarchlinux/blackarch:latest")])
+def test_box_creates_and_enters_container(name, image, make_system):
     system = make_system()
-    assert commands.box("kali", system) == 0
+    assert commands.box(name, system) == 0
     assert system.commands[0][:3] == ["distrobox", "create", "--yes"]
-    assert "docker.io/kalilinux/kali-rolling:latest" in system.commands[0]
-    assert system.commands[1] == ["distrobox", "enter", "leon-kali"]
+    assert image in system.commands[0]
+    assert system.commands[1] == ["distrobox", "enter", f"leon-{name}"]
 
 
 def test_box_does_not_enter_after_failed_creation(make_system):

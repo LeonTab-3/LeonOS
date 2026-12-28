@@ -1,62 +1,62 @@
 /* Installer im Design der Zentrale: Haarlinien, eckige Flächen, eine Akzentfarbe */
 * { font-family: "IBM Plex Sans"; }
-#mainApp, #mainApp QStackedWidget, QDialog { background-color: #07090c; }
-QLabel, QCheckBox, QRadioButton, QGroupBox { color: #e6eef2; }
+#mainApp, #mainApp QStackedWidget, QDialog { background-color: #000000; }
+QLabel, QCheckBox, QRadioButton, QGroupBox { color: #ece7e7; }
 
 QPushButton {
     min-height: 26px;
     padding: 7px 20px;
-    color: #e6eef2;
-    background-color: #0f151a;
-    border: 1px solid #232629;
+    color: #ece7e7;
+    background-color: #120b0c;
+    border: 1px solid #2a1f21;
     border-radius: 0;
 }
-QPushButton:hover { border-color: #8fe3ff; }
-QPushButton:pressed { background-color: #232629; }
-QPushButton:disabled { color: #82929c; background-color: #07090c; }
+QPushButton:hover { border-color: #ff2e3e; }
+QPushButton:pressed { background-color: #2a1f21; }
+QPushButton:disabled { color: #9a8f90; background-color: #000000; }
 QPushButton:flat { border-color: transparent; background-color: transparent; }
-QPushButton:focus { border: 2px solid #e6eef2; padding: 6px 19px; }
-QPushButton#view-button-next { color: #07090c; background-color: #8fe3ff; border-color: #8fe3ff; font-weight: 600; }
-QPushButton#view-button-next:hover { background-color: #e6eef2; border-color: #e6eef2; }
-QPushButton#view-button-next:focus { border-color: #07090c; }
-QPushButton#view-button-next:disabled { color: #82929c; background-color: #0f151a; border-color: #232629; }
+QPushButton:focus { border: 2px solid #ece7e7; padding: 6px 19px; }
+QPushButton#view-button-next { color: #000000; background-color: #ff2e3e; border-color: #ff2e3e; font-weight: 600; }
+QPushButton#view-button-next:hover { background-color: #ece7e7; border-color: #ece7e7; }
+QPushButton#view-button-next:focus { border-color: #000000; }
+QPushButton#view-button-next:disabled { color: #9a8f90; background-color: #120b0c; border-color: #2a1f21; }
 
 QLineEdit, QComboBox, QSpinBox {
     min-height: 28px;
     padding: 5px 12px;
-    color: #e6eef2;
-    background-color: #0f151a;
-    border: 1px solid #82929c;
+    color: #ece7e7;
+    background-color: #120b0c;
+    border: 1px solid #9a8f90;
     border-radius: 0;
-    selection-color: #07090c;
-    selection-background-color: #8fe3ff;
+    selection-color: #000000;
+    selection-background-color: #ff2e3e;
 }
-QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border: 2px solid #8fe3ff; padding: 4px 11px; }
-QLineEdit:disabled, QComboBox:disabled { color: #82929c; }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border: 2px solid #ff2e3e; padding: 4px 11px; }
+QLineEdit:disabled, QComboBox:disabled { color: #9a8f90; }
 QComboBox::drop-down { width: 28px; border: none; }
 QComboBox::down-arrow { image: url(/etc/calamares/branding/leonos/pfeil.svg); width: 12px; height: 12px; }
 
 QAbstractItemView {
-    color: #e6eef2;
-    background-color: #0f151a;
-    border: 1px solid #232629;
+    color: #ece7e7;
+    background-color: #120b0c;
+    border: 1px solid #2a1f21;
     outline: none;
-    selection-color: #07090c;
-    selection-background-color: #8fe3ff;
+    selection-color: #000000;
+    selection-background-color: #ff2e3e;
 }
-QAbstractItemView:focus { border: 2px solid #8fe3ff; }
+QAbstractItemView:focus { border: 2px solid #ff2e3e; }
 QListView::item { min-height: 28px; padding: 2px 10px; }
 
-QProgressBar { min-height: 8px; max-height: 8px; border: none; background-color: #232629; color: transparent; }
-QProgressBar::chunk { width: 8px; margin-right: 2px; background-color: #8fe3ff; }
+QProgressBar { min-height: 8px; max-height: 8px; border: none; background-color: #2a1f21; color: transparent; }
+QProgressBar::chunk { width: 8px; margin-right: 2px; background-color: #ff2e3e; }
 
-QScrollArea, QScrollArea > QWidget > QWidget { background-color: #07090c; border: none; }
+QScrollArea, QScrollArea > QWidget > QWidget { background-color: #000000; border: none; }
 QScrollBar:vertical { width: 8px; background: transparent; }
-QScrollBar::handle:vertical { min-height: 40px; background-color: #232629; }
-QScrollBar::handle:vertical:hover { background-color: #82929c; }
+QScrollBar::handle:vertical { min-height: 40px; background-color: #2a1f21; }
+QScrollBar::handle:vertical:hover { background-color: #9a8f90; }
 QScrollBar::add-line, QScrollBar::sub-line { height: 0; }
 
-QToolTip { color: #e6eef2; background-color: #0f151a; border: 1px solid #232629; padding: 6px; }
+QToolTip { color: #ece7e7; background-color: #120b0c; border: 1px solid #2a1f21; padding: 6px; }
 
 /* Calamares malt die Namen der Partitionen fest in Schwarz, darum ein heller Streifen. */
-#partitionLabel { background-color: #e6eef2; }
+#partitionLabel { background-color: #ece7e7; }

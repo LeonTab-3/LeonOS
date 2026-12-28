@@ -50,7 +50,7 @@ void LaunchButton::paintEvent(QPaintEvent *)
     }
     drawIcon(painter, m_item.icon, QRectF(margin, (height() - symbolSize) / 2.0, symbolSize, symbolSize), symbol);
 
-    const QRect line = rect().adjusted(margin + symbolSize + 12, 0, -margin, 0);
+    const QRect line = rect().adjusted(margin + symbolSize + 12, 0, m_item.hint.isEmpty() ? 0 : -margin, 0);
     painter.setFont(Theme::font(15, m_item.primary ? QFont::DemiBold : QFont::Normal));
     painter.setPen(ink);
     painter.drawText(line, Qt::AlignVCenter | Qt::AlignLeft, m_item.title);
@@ -125,9 +125,9 @@ void DropButton::paintEvent(QPaintEvent *)
     painter.setFont(Theme::font(13));
     painter.setPen(m_active ? colors.background : colors.muted);
     painter.drawText(area.adjusted(0, 28, 0, 0), Qt::AlignTop | Qt::AlignLeft | Qt::TextWordWrap,
-                     QStringLiteral("Datei hierher ziehen oder klicken"));
-    painter.setFont(Theme::font(12));
-    painter.drawText(area, Qt::AlignBottom | Qt::AlignLeft, QStringLiteral("exe  msi  deb  rpm  dmg  AppImage"));
+                     QStringLiteral("Ablegen oder klicken"));
+    painter.setFont(Theme::font(11));
+    painter.drawText(area, Qt::AlignBottom | Qt::AlignLeft, QStringLiteral("exe msi deb rpm dmg AppImage"));
     paintFocus(painter, m_active ? colors.background : colors.text);
 }
 

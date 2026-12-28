@@ -24,7 +24,7 @@ Presentation {
         onTriggered: presentation.goToNextSlide()
     }
 
-    Rectangle { anchors.fill: parent; color: "#07090c"; z: -2 }
+    Rectangle { anchors.fill: parent; color: "#000000"; z: -2 }
     // Die Wellen beginnen rechts vom Text und laufen nach links ins Dunkle aus.
     Image {
         x: parent.width * 0.34
@@ -39,8 +39,8 @@ Presentation {
             height: parent.height
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: "#07090c" }
-                GradientStop { position: 1; color: "#0007090c" }
+                GradientStop { position: 0; color: "#000000" }
+                GradientStop { position: 1; color: "#00000000" }
             }
         }
     }
@@ -59,18 +59,18 @@ Presentation {
                 Text {
                     width: parent.width
                     text: slide.modelData[0]
-                    color: "#e6eef2"
+                    color: "#ece7e7"
                     wrapMode: Text.WordWrap
                     lineHeight: 1.05
-                    font { family: "IBM Plex Sans"; pixelSize: 36; weight: Font.Light }
+                    font { family: "IBM Plex Mono"; pixelSize: 36; weight: Font.Light }
                 }
                 Text {
                     width: parent.width
                     text: slide.modelData[1]
-                    color: "#82929c"
+                    color: "#9a8f90"
                     wrapMode: Text.WordWrap
                     lineHeight: 1.35
-                    font { family: "IBM Plex Sans"; pixelSize: 17 }
+                    font { family: "IBM Plex Mono"; pixelSize: 17 }
                 }
             }
         }
@@ -86,7 +86,7 @@ Presentation {
                 required property int index
                 width: 8
                 height: 8
-                color: index === presentation.currentSlide ? "#8fe3ff" : "#232629"
+                color: index === presentation.currentSlide ? "#ff2e3e" : "#2a1f21"
             }
         }
     }
@@ -106,7 +106,7 @@ Presentation {
         Keys.onReturnPressed: toggle()
         function toggle() { presentation.paused = !presentation.paused; }
 
-        Rectangle { anchors.fill: parent; color: "transparent"; border.width: pause.activeFocus ? 2 : 0; border.color: "#e6eef2" }
+        Rectangle { anchors.fill: parent; color: "transparent"; border.width: pause.activeFocus ? 2 : 0; border.color: "#ece7e7" }
         // Zwei Balken zum Anhalten, ein Dreieck aus Quadraten zum Weiterlaufen
         Repeater {
             model: presentation.paused ? [[0, 0, 5], [1, 1, 3], [2, 2, 1]] : [[0, 0, 5], [2, 0, 5]]
@@ -116,7 +116,7 @@ Presentation {
                 y: 9 + modelData[1] * 3
                 width: 3
                 height: modelData[2] * 3
-                color: area.containsMouse || pause.activeFocus ? "#e6eef2" : "#82929c"
+                color: area.containsMouse || pause.activeFocus ? "#ece7e7" : "#9a8f90"
             }
         }
         MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; onClicked: pause.toggle() }

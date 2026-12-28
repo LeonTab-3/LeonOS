@@ -1,5 +1,5 @@
 # zsh, die Standard-Shell von macOS
-PROMPT='%F{cyan}%1~%f %B%#%b '
+PROMPT='%F{14}%1~%f %B%#%b '
 HISTFILE=~/.zsh_history
 HISTSIZE=50000
 SAVEHIST=50000
