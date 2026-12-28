@@ -63,7 +63,8 @@ def _run_windows(system, path: Path, arguments) -> int:
     if not _confirm_program(path, system):
         return CANCELLED
     booster = ["gamemoderun"] if system.has("gamemoderun") else []
-    return system.run([*booster, "wine", *arguments], cwd=path.parent)
+    # Ubuntus Wine 10 stürzt beim Start ab, wenn TMPDIR gesetzt ist.
+    return system.run([*booster, "env", "-u", "TMPDIR", "wine", *arguments], cwd=path.parent)
 
 
 def open_exe(path: Path, system) -> int:

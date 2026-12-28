@@ -67,7 +67,8 @@ private Q_SLOTS:
             buttons[index]->click();
         }
         QCOMPARE(requested.size(), Launcher::items().size());
-        QCOMPARE(requested.first().first().toString(), QStringLiteral("dolphin"));
+        QCOMPARE(requested.first().first().toString(), Launcher::items().first().program);
+        QCOMPARE(Launcher::items().first().program, QStringLiteral("dolphin"));
     }
 
     void droppedFilesAreOpened()

@@ -59,6 +59,9 @@ printf 'network:\n  version: 2\n  renderer: NetworkManager\n' > "$ROOTFS/etc/net
 chmod 600 "$ROOTFS/etc/netplan/01-network-manager-all.yaml"
 in_chroot update-initramfs -u -k all
 
+# Hinweise auf Ubuntus Bezahldienste in der Konsole abschalten
+find "$ROOTFS/etc/update-motd.d" -type f \( -name "*help-text" -o -name "*news" -o -name "*contract*" \) -exec chmod a-x {} +
+
 log "Räume auf"
 in_chroot apt-get clean
 find "${ROOTFS:?}/var/lib/apt/lists" "${ROOTFS:?}/var/log" -type f -delete

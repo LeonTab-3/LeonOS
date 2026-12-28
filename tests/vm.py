@@ -34,7 +34,8 @@ class Machine:
         fast = os.access("/dev/kvm", os.W_OK)
         command = [
             "qemu-system-x86_64", "-machine", f"q35,smm={'on' if uefi else 'off'},accel={'kvm' if fast else 'tcg'}",
-            "-cpu", "host" if fast else "max", "-smp", str(os.cpu_count()), "-m", memory,
+            # "max" meldet auch AVX-512, das QEMU ohne KVM nicht fehlerfrei nachbildet.
+            "-cpu", "host" if fast else "Haswell-noTSX", "-smp", str(os.cpu_count()), "-m", memory,
             "-display", "none", "-vga", "none", "-device", "virtio-vga,xres=1600,yres=900",
             "-device", "qemu-xhci", "-device", "usb-tablet", "-nic", "user,model=virtio-net-pci",
             "-serial", f"file:{serial or work / 'serial.log'}", "-qmp", f"unix:{self._socket_path},server,nowait",
@@ -82,8 +83,8 @@ class Machine:
 
     def press(self, combination: str):
         keys = [{"type": "qcode", "data": key} for key in combination.split("-")]
-        self.command("send-key", keys=keys)
-        time.sleep(0.15)
+        self.command("send-key", keys=keys, **{"hold-time": 40})
+        time.sleep(0.2)
 
     def write(self, text: str):
         for character in text:

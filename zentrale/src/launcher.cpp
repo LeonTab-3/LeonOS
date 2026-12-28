@@ -2,6 +2,7 @@
 
 #include "theme.h"
 
+#include <QFile>
 #include <QFileDialog>
 #include <QLabel>
 #include <QPushButton>
@@ -44,7 +45,13 @@ Launcher::Launcher(QWidget *parent)
 QList<LaunchItem> Launcher::items()
 {
     const auto leon = QStringLiteral("leon");
-    return {
+    QList<LaunchItem> all;
+    // Gibt es nur auf dem Installationsmedium, beim Installieren verschwindet die Datei.
+    if (QFile::exists(QStringLiteral("/usr/share/applications/leonos-install.desktop"))) {
+        all.append({QStringLiteral("LEONOS INSTALLIEREN"), QStringLiteral("LeonOS auf diesem PC einrichten"),
+                    QStringLiteral("sudo"), {QStringLiteral("-E"), QStringLiteral("calamares")}});
+    }
+    all.append({
         {QStringLiteral("DATEIEN"), QStringLiteral("Dateimanager"), QStringLiteral("dolphin"), {}},
         {QStringLiteral("INTERNET"), QStringLiteral("Firefox"), QStringLiteral("firefox"), {}},
         {QStringLiteral("APP-STORE"), QStringLiteral("Apps von Flathub"), QStringLiteral("plasma-discover"), {}},
@@ -55,7 +62,8 @@ QList<LaunchItem> Launcher::items()
         {QStringLiteral("UPDATE"), QStringLiteral("System und Apps aktualisieren"), QStringLiteral("konsole"),
          {QStringLiteral("--hold"), QStringLiteral("-e"), leon, QStringLiteral("update")}},
         {QStringLiteral("EINSTELLUNGEN"), QStringLiteral("Systemeinstellungen"), QStringLiteral("systemsettings"), {}},
-    };
+    });
+    return all;
 }
 
 void Launcher::chooseProgramFile()

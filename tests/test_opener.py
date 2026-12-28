@@ -2,6 +2,9 @@ import pytest
 from leonos import opener
 from leonos.filetypes import Kind
 
+# Wine stürzt ab, wenn TMPDIR gesetzt ist.
+CLEAN_WINE = ["env", "-u", "TMPDIR", "wine"]
+
 
 @pytest.fixture
 def file(tmp_path):
@@ -13,13 +16,13 @@ def file(tmp_path):
 def test_exe_starts_with_wine_in_program_folder(file, make_system):
     system = make_system(programs={"wine"})
     assert opener.open_file(file, system, kind=Kind.WINDOWS_EXE) == 0
-    assert system.commands == [["wine", "start", "/wait", "/unix", str(file)]]
+    assert system.commands == [[*CLEAN_WINE, "start", "/wait", "/unix", str(file)]]
 
 
 def test_exe_uses_gamemode_when_available(file, make_system):
     system = make_system(programs={"wine", "gamemoderun"})
     opener.open_file(file, system, kind=Kind.WINDOWS_EXE)
-    assert system.commands[0][:2] == ["gamemoderun", "wine"]
+    assert system.commands[0][:5] == ["gamemoderun", *CLEAN_WINE]
 
 
 def test_exe_reports_missing_wine(file, make_system):
@@ -32,7 +35,7 @@ def test_exe_reports_missing_wine(file, make_system):
 def test_msi_is_installed_with_msiexec(file, make_system):
     system = make_system(programs={"wine"})
     opener.open_file(file, system, kind=Kind.WINDOWS_MSI)
-    assert system.commands == [["wine", "msiexec", "/i", str(file)]]
+    assert system.commands == [[*CLEAN_WINE, "msiexec", "/i", str(file)]]
 
 
 def test_deb_needs_confirmation(file, make_system):
