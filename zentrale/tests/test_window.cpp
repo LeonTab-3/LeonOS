@@ -14,6 +14,7 @@
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include <algorithm>
@@ -92,6 +93,28 @@ private Q_SLOTS:
         terminals.open(0);
         QCOMPARE(terminals.runningCount(), 1);
         QVERIFY(!explained());
+    }
+
+    void shellDoesNotInheritUnwantedVariables()
+    {
+        // Wine stürzt beim Start ab, wenn TMPDIR gesetzt ist.
+        const QTemporaryDir folder;
+        const QString report = folder.filePath(QStringLiteral("bericht"));
+        qputenv("TMPDIR", folder.path().toUtf8());
+        const QString command = QStringLiteral("printf '%s' \"${TMPDIR-leer}\" > '%1.neu'; mv '%1.neu' '%1'").arg(report);
+        Terminals terminals({shells.first(),
+                             {QStringLiteral("W"), QStringLiteral("/bin/sh"), {QStringLiteral("-c"), command}, {}, {QStringLiteral("TMPDIR")}}});
+        terminals.open(1);
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(report), 5000);
+        qunsetenv("TMPDIR");
+        QFile file(report);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("leer"));
+
+        const auto all = Terminals::defaultShells();
+        const auto wine = std::find_if(all.begin(), all.end(), [](const Shell &shell) { return shell.package == QStringLiteral("wine"); });
+        QVERIFY(wine != all.end());
+        QCOMPARE(wine->unset, QStringList(QStringLiteral("TMPDIR")));
     }
 
     void launcherWorksWithTheKeyboard()

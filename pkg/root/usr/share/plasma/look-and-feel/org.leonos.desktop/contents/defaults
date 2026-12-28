@@ -2,8 +2,7 @@
 widgetStyle=Breeze
 
 [kdeglobals][General]
-ColorScheme=BreezeDark
-AccentColor=143,227,255
+ColorScheme=LeonOS
 
 [kdeglobals][Icons]
 Theme=breeze-dark
@@ -13,6 +12,9 @@ name=default
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
+
+[ksplashrc][KSplash]
+Theme=org.leonos.desktop
 
 [Wallpaper]
 Image=LeonOS

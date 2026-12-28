@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Baut das Paket leonos-desktop aus pkg/ und den erzeugten Grafiken.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
-require_tools dpkg-deb rsvg-convert python3
+require_tools dpkg-deb rsvg-convert python3 grub-mkfont
 
 art="$BUILD_DIR/art"
 mkdir -p "$OUT_DIR"
@@ -37,9 +37,29 @@ share="$stage/usr/share"
 mkdir -p "$share/leonos" "$share/icons/hicolor/scalable/apps" \
   "$share/wallpapers/LeonOS/contents/images" "$share/flatpak/remotes.d"
 cp "$art/leonos.svg" "$art/leonos-claude.svg" "$share/icons/hicolor/scalable/apps/"
-rsvg-convert -w 160 "$art/logo.svg" -o "$share/plymouth/themes/leonos/logo.png"
+install -Dm 0644 "$art/LeonOS.colors" "$share/color-schemes/LeonOS.colors"
+{ echo; cat "$art/kdeglobals"; } >> "$stage/etc/xdg/kdeglobals"
+install -Dm 0644 "$art/LeonOS.colorscheme" "$share/konsole/LeonOS.colorscheme"
+plymouth="$share/plymouth/themes/leonos"
+rsvg-convert -w 160 "$art/logo-buchstabe.svg" -o "$plymouth/buchstabe.png"
+rsvg-convert -w 160 "$art/logo-cursor.svg" -o "$plymouth/cursor.png"
+rsvg-convert -w 8 "$art/punkt.svg" -o "$plymouth/punkt.png"
 rsvg-convert -w 3840 "$art/wallpaper.svg" -o "$share/wallpapers/LeonOS/contents/images/3840x2160.png"
-rsvg-convert -w 1920 "$art/wallpaper.svg" -o "$share/leonos/grub-hintergrund.png"
+
+log "Erzeuge das Startmenü"
+grub="$stage/boot/grub/themes/leonos"
+rsvg-convert -w 1920 "$art/wallpaper.svg" -o "$grub/hintergrund.png"
+rsvg-convert -w 72 "$art/logo.svg" -o "$grub/zeichen.png"
+rsvg-convert "$art/auswahl.svg" -o "$grub/auswahl_c.png"
+rsvg-convert "$art/auswahl-rand.svg" -o "$grub/auswahl_w.png"
+plex="$BUILD_DIR/devroot/usr/share/fonts/truetype/ibm-plex"
+mono="$BUILD_DIR/devroot/usr/share/fonts/truetype/jetbrains-mono"
+grub_font() { grub-mkfont --size "$2" ${4:+--name "$4"} --range 0x20-0x7e,0xa0-0x17f,0x2010-0x2026,0x2190-0x2193 --output "$grub/$1.pf2" "$3"; }
+grub_font sans-16 16 "$plex/IBMPlexSans-Regular.ttf"
+grub_font sans-20 20 "$plex/IBMPlexSans-Regular.ttf"
+# Eigener Name, sonst hält GRUB den halbfetten Schnitt für den normalen
+grub_font halbfett-20 20 "$plex/IBMPlexSans-SemiBold.ttf" "LeonOS Auswahl"
+grub_font mono-16 16 "$mono/JetBrainsMono-Regular.ttf"
 
 cp "$REPO_ROOT/config/keys/flathub.flatpakrepo" "$share/flatpak/remotes.d/"
 
@@ -72,7 +92,11 @@ build_deb "$stage" leonos-desktop
 
 live="$BUILD_DIR/pkg-live"
 prepare_stage "$REPO_ROOT/pkg-live" pkg-live
-cp "$share/plymouth/themes/leonos/logo.png" "$live/etc/calamares/branding/leonos/logo.png"
+branding="$live/etc/calamares/branding/leonos"
+rsvg-convert -w 160 "$art/logo.svg" -o "$branding/logo.png"
+rsvg-convert -w 1600 "$art/wallpaper.svg" -o "$branding/wellen.png"
+rsvg-convert -w 1600 "$art/wellen-band.svg" -o "$branding/willkommen.png"
+cp "$art/pfeil.svg" "$branding/"
 build_deb "$live" leonos-live
 
 sources="$BUILD_DIR/pkg-quellen"

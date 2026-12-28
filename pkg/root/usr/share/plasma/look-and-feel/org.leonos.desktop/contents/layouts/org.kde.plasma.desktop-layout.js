@@ -1,8 +1,8 @@
-// Startlayout für neue Nutzer: eine schwebende Leiste mit den wichtigsten Apps.
+// Startlayout für neue Nutzer: eine flache, bündige Leiste mit den wichtigsten Apps.
 const panel = new Panel;
 panel.location = "bottom";
 panel.height = 2 * Math.ceil(gridUnit * 2.6 / 2);
-panel.floating = true;
+panel.floating = false;
 
 const menu = panel.addWidget("org.kde.plasma.kickoff");
 menu.currentConfigGroup = ["General"];

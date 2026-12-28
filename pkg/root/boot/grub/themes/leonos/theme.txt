@@ -1,0 +1,42 @@
+# Startmenü von LeonOS. Die dunkle linke Seite des Hintergrunds trägt das Menü.
+desktop-image: "hintergrund.png"
+desktop-image-scale-method: "crop"
+desktop-color: "#07090c"
+title-text: ""
+terminal-font: "JetBrains Mono Regular 16"
+terminal-left: "8%"
+terminal-top: "10%"
+terminal-width: "84%"
+terminal-height: "80%"
+
+# Das Zeichen hat 9 Punkte Rand, die Auswahl 16. Abgezogen stehen alle Zeilen auf einer Kante.
++ image { left = 8%-9 top = 14% file = "zeichen.png" }
+
++ boot_menu {
+  left = 8%-16
+  top = 34%
+  width = 560
+  height = 44%
+  item_font = "IBM Plex Sans Regular 20"
+  item_color = "#82929c"
+  selected_item_font = "LeonOS Auswahl Regular 20"
+  selected_item_color = "#e6eef2"
+  selected_item_pixmap_style = "auswahl_*.png"
+  item_height = 48
+  item_padding = 0
+  item_spacing = 0
+  item_icon_space = 0
+  icon_width = 0
+  icon_height = 0
+  scrollbar = false
+}
+
++ label {
+  id = "__timeout__"
+  left = 8%
+  top = 90%
+  width = 560
+  text = "Start in %d Sekunden"
+  font = "IBM Plex Sans Regular 16"
+  color = "#82929c"
+}

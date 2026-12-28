@@ -34,7 +34,10 @@ def test_package_names_are_valid():
     assert [name for name in packages() if not re.fullmatch(r"[a-z0-9][a-z0-9+.-]+(:i386)?", name)] == []
 
 
-DESKTOP_FILES = sorted(path for path in ROOT.glob("pkg*/root/**/*.desktop") if path.is_file())
+# Auch das Anmeldethema wird in einer .desktop-Datei beschrieben, ist aber kein Programm.
+DESKTOP_FILES = sorted(
+    path for path in ROOT.glob("pkg*/root/**/*.desktop") if path.is_file() and path.name != "metadata.desktop"
+)
 
 
 @pytest.mark.parametrize("path", DESKTOP_FILES, ids=lambda path: path.name)

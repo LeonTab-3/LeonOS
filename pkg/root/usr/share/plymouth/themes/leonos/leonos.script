@@ -1,35 +1,66 @@
+# Startbild: das L steht, der Cursor in seiner Ecke blinkt wie im Terminal.
 Window.SetBackgroundTopColor(0.027, 0.035, 0.047);
 Window.SetBackgroundBottomColor(0.027, 0.035, 0.047);
 
 center_x = Window.GetX() + Window.GetWidth() / 2;
 center_y = Window.GetY() + Window.GetHeight() / 2;
 
-logo.image = Image("logo.png");
-logo.sprite = Sprite(logo.image);
-logo.sprite.SetPosition(center_x - logo.image.GetWidth() / 2, center_y - logo.image.GetHeight() / 2 - 40, 10);
+fun place(file, x, y) {
+  part.image = Image(file);
+  part.sprite = Sprite(part.image);
+  part.sprite.SetPosition(x - part.image.GetWidth() / 2, y - part.image.GetHeight() / 2, 10);
+  return part;
+}
+letter = place("buchstabe.png", center_x, center_y);
+cursor = place("cursor.png", center_x, center_y);
 
+# Etwa 50 Bilder je Sekunde: eine gute halbe Sekunde an, eine halbe aus, mit weichem Übergang.
 tick = 0;
+level = 1;
 fun refresh() {
   tick++;
-  logo.sprite.SetOpacity(0.8 + 0.2 * Math.Sin(tick / 18));
+  goal = 1;
+  if (tick % 60 >= 34) goal = 0.12;
+  level += (goal - level) * 0.25;
+  cursor.sprite.SetOpacity(level);
 }
 Plymouth.SetRefreshFunction(refresh);
 
 message = Sprite();
-message.SetPosition(center_x - 200, center_y + 170, 10);
 fun show_message(text) {
-  image = Image.Text(text, 0.9, 0.93, 0.95);
+  image = Image.Text(text, 0.51, 0.573, 0.612, 1, "IBM Plex Sans 13");
   message.SetImage(image);
-  message.SetX(center_x - image.GetWidth() / 2);
+  message.SetPosition(center_x - image.GetWidth() / 2, center_y + 110, 10);
 }
 Plymouth.SetMessageFunction(show_message);
 
-# Passwortabfrage bei verschlüsselter Festplatte
-fun ask_password(prompt, bullets) {
-  dots = "";
-  for (index = 0; index < bullets; index++) dots += "*";
-  show_message(prompt + "  " + dots);
+# Passwort der verschlüsselten Festplatte: für jedes Zeichen ein Quadrat
+dot = Image("punkt.png");
+most = 32;
+# Hier anlegen: Was erst in einer Funktion entsteht, verschwindet mit ihr wieder.
+for (index = 0; index < most; index++) {
+  dots[index] = Sprite(dot);
+  dots[index].SetOpacity(0);
+}
+fun hide_dots(from) {
+  for (index = from; index < most; index++) {
+    dots[index].SetOpacity(0);
+  }
+}
+fun ask_password(prompt, count) {
+  show_message(prompt);
+  if (count > most) count = most;
+  left = center_x - (count * 14 - 6) / 2;
+  for (index = 0; index < count; index++) {
+    dots[index].SetPosition(left + index * 14, center_y + 156, 10);
+    dots[index].SetOpacity(1);
+  }
+  hide_dots(count);
 }
 Plymouth.SetDisplayPasswordFunction(ask_password);
-fun show_normal() { show_message(""); }
+
+fun show_normal() {
+  show_message("");
+  hide_dots(0);
+}
 Plymouth.SetDisplayNormalFunction(show_normal);

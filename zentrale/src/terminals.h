@@ -13,6 +13,8 @@ struct Shell {
     QStringList arguments;
     // Paket, das ein fehlendes Programm nachliefert
     QString package;
+    // Umgebungsvariablen, die das Programm nicht erben darf
+    QStringList unset = {};
 };
 
 // Terminal-Bereich mit einem Reiter je Welt. Ein Terminal startet erst,

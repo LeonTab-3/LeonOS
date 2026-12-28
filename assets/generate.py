@@ -1,16 +1,26 @@
 #!/usr/bin/env python3
-"""Erzeugt Zeichen, Symbole und Hintergrund von LeonOS als SVG.
+"""Erzeugt Zeichen, Symbole, Hintergrund und Farbschemata von LeonOS.
 
-Alles besteht aus Quadraten im selben Raster. Die Farben entsprechen der
-Farbwelt „Eis“ in zentrale/src/theme.cpp.
+Alles besteht aus Quadraten im selben Raster.
 """
 
 import math
 import sys
 from pathlib import Path
 
-BACKGROUND, RAISED, EDGE, TEXT, ACCENT = "#07090c", "#0f151a", "#27323a", "#e6eef2", "#8fe3ff"
-RAMP = ((0x0E, 0x1B, 0x26), (0x12, 0x3F, 0x5C), (0x1F, 0x86, 0xB0), (0x8F, 0xE3, 0xFF), (0xFF, 0xFF, 0xFF))
+from farben import (
+    ACCENT,
+    BACKGROUND,
+    LINE,
+    RAISED,
+    RAMP,
+    TEXT,
+    plasma_defaults,
+    plasma_scheme,
+    rgb,
+    terminal_scheme,
+)
+
 WIDTH, HEIGHT, PITCH = 3840, 2160, 24
 # Mittelpunkt der Wellen, gemessen in Bildhöhen
 SOURCE = (1.26, 0.56)
@@ -37,7 +47,7 @@ def mark(letter: str | None = TEXT, cursor: str | None = ACCENT) -> str:
 
 def tile(body: str) -> str:
     """Kachel eines App-Symbols. Die feine helle Kante hebt sie von dunklen Flächen ab."""
-    base = f'<rect x="2.5" y="2.5" width="43" height="43" rx="10" fill="{RAISED}" stroke="{EDGE}"/>'
+    base = f'<rect x="2.5" y="2.5" width="43" height="43" rx="10" fill="{RAISED}" stroke="{LINE}"/>'
     return svg(48, 48, base + body)
 
 
@@ -56,7 +66,7 @@ def heat(value: float) -> str:
     position = min(max(value, 0.0), 1.0) * (len(RAMP) - 1)
     lower = min(int(position), len(RAMP) - 2)
     share = position - lower
-    return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in zip(RAMP[lower], RAMP[lower + 1], strict=True))
+    return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in zip(rgb(RAMP[lower]), rgb(RAMP[lower + 1]), strict=True))
 
 
 def interference(x: float, y: float) -> float:
@@ -68,15 +78,16 @@ def interference(x: float, y: float) -> float:
     return wave**1.8 * math.exp(-((distance / 0.62) ** 2))
 
 
-def wallpaper() -> str:
+def wallpaper(top: int = 0, height: int = HEIGHT) -> str:
+    """Hintergrund oder ein waagerechter Streifen daraus."""
     dots = []
-    for row in range(HEIGHT // PITCH):
+    for row in range(top // PITCH, (top + height) // PITCH):
         for column in range(WIDTH // PITCH):
             x, y = (column + 0.5) * PITCH, (row + 0.5) * PITCH
             value = interference(x / HEIGHT, y / HEIGHT)
             size = round(3 + 15 * value)
-            dots.append(block(x - size / 2, y - size / 2, size, size, heat(0.06 + 0.86 * value)))
-    return svg(WIDTH, HEIGHT, block(0, 0, WIDTH, HEIGHT, BACKGROUND) + "".join(dots))
+            dots.append(block(x - size / 2, y - top - size / 2, size, size, heat(0.06 + 0.86 * value)))
+    return svg(WIDTH, height, block(0, 0, WIDTH, height, BACKGROUND) + "".join(dots))
 
 
 def main() -> None:
@@ -88,10 +99,18 @@ def main() -> None:
         "logo-cursor": mark(letter=None),
         "leonos": app_icon(),
         "leonos-claude": assistant_icon(),
+        "auswahl": svg(8, 8, block(0, 0, 8, 8, RAISED)),
+        "auswahl-rand": svg(16, 8, block(0, 0, 16, 8, RAISED) + block(0, 0, 3, 8, ACCENT)),
+        "punkt": svg(8, 8, block(0, 0, 8, 8, TEXT)),
+        "pfeil": svg(12, 12, "".join(block(x, y, 2, 2, TEXT) for x, y in ((1, 3), (3, 5), (5, 7), (7, 5), (9, 3)))),
+        "wellen-band": wallpaper(top=480, height=1440),
         "wallpaper": wallpaper(),
     }
     for name, content in images.items():
-        (target / f"{name}.svg").write_text(content)
+        (target / f"{name}.svg").write_text(content, encoding="utf-8")
+    (target / "LeonOS.colors").write_text(plasma_scheme(), encoding="utf-8")
+    (target / "kdeglobals").write_text(plasma_defaults(), encoding="utf-8")
+    (target / "LeonOS.colorscheme").write_text(terminal_scheme(), encoding="utf-8")
 
 
 if __name__ == "__main__":

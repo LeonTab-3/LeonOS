@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=LeonOS
-Description=Logo mit pulsierendem Ladebalken
+Description=Zeichen mit blinkendem Cursor
 ModuleName=script
 
 [script]

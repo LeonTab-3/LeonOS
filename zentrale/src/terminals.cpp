@@ -47,7 +47,8 @@ QList<Shell> Terminals::defaultShells()
     return {
         {QStringLiteral("Linux"), QStringLiteral("/bin/bash"),
          {QStringLiteral("--rcfile"), QStringLiteral("/usr/share/leonos/bashrc"), QStringLiteral("-i")}, {}},
-        {QStringLiteral("Windows CMD"), QStringLiteral("/usr/bin/wine"), {QStringLiteral("cmd")}, QStringLiteral("wine")},
+        {QStringLiteral("Windows CMD"), QStringLiteral("/usr/bin/wine"), {QStringLiteral("cmd")}, QStringLiteral("wine"),
+         {QStringLiteral("TMPDIR")}},
         {QStringLiteral("PowerShell"), QStringLiteral("/usr/bin/pwsh"), {QStringLiteral("-NoLogo")}, QStringLiteral("powershell")},
         {QStringLiteral("Mac Zsh"), QStringLiteral("/usr/bin/zsh"), {}, QStringLiteral("zsh")},
         {QStringLiteral("Claude Code"), QStringLiteral("/usr/bin/claude"), {}, QStringLiteral("claude-code")},
@@ -105,8 +106,14 @@ QTermWidget *Terminals::start(int index)
 {
     const Shell &shell = m_shells[index];
     auto *terminal = new QTermWidget(0, this);
-    terminal->setShellProgram(shell.program);
-    terminal->setArgs(shell.arguments);
+    // QTermWidget kann Variablen nur setzen, nicht entfernen. Das übernimmt env.
+    QStringList command = {QStringLiteral("/usr/bin/env")};
+    for (const QString &name : shell.unset) {
+        command << QStringLiteral("-u") << name;
+    }
+    command << shell.program << shell.arguments;
+    terminal->setShellProgram(command.takeFirst());
+    terminal->setArgs(command);
     terminal->setWorkingDirectory(QDir::homePath());
     terminal->setEnvironment({QStringLiteral("TERM=xterm-256color"), QStringLiteral("COLORTERM=truecolor"),
                               QStringLiteral("WINEDEBUG=-all"), QStringLiteral("LEONOS_ZENTRALE=1")});

@@ -3,9 +3,9 @@ componentName: leonos
 welcomeStyleCalamares: false
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 960px,640px
+windowSize: 1080px,720px
 windowPlacement: center
-sidebar: widget
+sidebar: qml
 navigation: widget
 
 strings:
@@ -24,7 +24,7 @@ strings:
 images:
   productLogo: "logo.png"
   productIcon: "logo.png"
-  productWelcome: "logo.png"
+  productWelcome: "willkommen.png"
 
 slideshowAPI: 2
 slideshow: "show.qml"
@@ -32,5 +32,5 @@ slideshow: "show.qml"
 style:
   SidebarBackground: "#07090c"
   SidebarText: "#82929c"
-  SidebarTextCurrent: "#07090c"
-  SidebarBackgroundCurrent: "#8fe3ff"
+  SidebarTextCurrent: "#e6eef2"
+  SidebarBackgroundCurrent: "#0f151a"
