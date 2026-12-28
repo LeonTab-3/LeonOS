@@ -1,9 +1,11 @@
 #pragma once
 
+#include "bubble.h"
 #include "metrics.h"
 #include "section.h"
 
-// Prozessorlast als Punktbild: Jeder Kern ist ein Band, die Zeit läuft nach links.
+// Prozessorlast: Die Blase füllt sich mit der Gesamtlast, daneben je Kern eine Kapsel,
+// darunter der Verlauf der letzten Minuten.
 class CoreMap : public Section
 {
     Q_OBJECT
@@ -11,23 +13,21 @@ class CoreMap : public Section
 public:
     explicit CoreMap(QWidget *parent = nullptr);
     void addSample(const QList<double> &loads);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
 
 protected:
     void paintContent(QPainter &painter) override;
     QString describe(const QPoint &position) const override;
 
 private:
-    // Aufteilung der Fläche in Bänder, abhängig von Kernzahl und Platz
-    struct Grid {
-        QRect area;
-        int columns = 0;
-        int bands = 0;
-        int height = 0;
-        int gap = 0;
-    };
-    Grid grid() const;
+    QRect coreArea() const;
+    QRect historyArea() const;
+    int capsules() const;
 
-    QList<QList<double>> m_samples;
+    QList<double> m_loads;
+    QList<double> m_history;
+    Level m_level;
 };
 
 struct Usage {
@@ -36,7 +36,7 @@ struct Usage {
     quint64 totalKiB = 0;
 };
 
-// Belegung von Arbeitsspeicher und Datenträger.
+// Belegung von Arbeitsspeicher und Datenträger als gefüllte Blasen
 class UsageList : public Section
 {
     Q_OBJECT
@@ -51,9 +51,10 @@ protected:
 
 private:
     QList<Usage> m_usages;
+    QList<Level> m_levels;
 };
 
-// Netzverkehr als Punktbild: Empfang nach oben, Versand nach unten.
+// Netzverkehr: Empfang nach oben, Versand nach unten.
 class NetworkGraph : public Section
 {
     Q_OBJECT

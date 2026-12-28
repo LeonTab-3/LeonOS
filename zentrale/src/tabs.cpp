@@ -1,5 +1,6 @@
 #include "tabs.h"
 
+#include "glass.h"
 #include "motion.h"
 #include "theme.h"
 
@@ -7,12 +8,12 @@
 #include <QPainter>
 
 namespace {
-constexpr int barHeight = 48;
-constexpr int padding = 18;
-constexpr int markerHeight = 2;
-constexpr int dot = 5;
+constexpr int barHeight = 44;
+constexpr int inset = 4;
+constexpr int padding = 16;
+constexpr int dot = 6;
 constexpr int narrowest = 60;
-constexpr int hintMargin = 20;
+constexpr int hintMargin = 14;
 }
 
 Tab::Tab(const QString &title, QWidget *parent)
@@ -33,7 +34,7 @@ void Tab::setRunning(bool running)
 QSize Tab::sizeHint() const
 {
     // Breite der fetten Schrift, damit beim Umschalten nichts springt
-    return {QFontMetrics(Theme::font(15, QFont::DemiBold)).horizontalAdvance(text()) + 2 * padding + dot + 8, barHeight};
+    return {QFontMetrics(Theme::font(14, QFont::DemiBold)).horizontalAdvance(text()) + 2 * padding + dot + 8, barHeight};
 }
 
 QSize Tab::minimumSizeHint() const
@@ -44,14 +45,16 @@ QSize Tab::minimumSizeHint() const
 void Tab::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
     const Palette &colors = Theme::instance().palette();
-    const int middle = (height() - markerHeight) / 2;
     if (m_running) {
-        painter.fillRect(padding, middle - dot / 2, dot, dot, isChecked() ? colors.accent : colors.muted);
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(isChecked() ? colors.accent : colors.muted);
+        painter.drawEllipse(QPointF(padding + dot / 2.0, height() / 2.0), dot / 2.0, dot / 2.0);
     }
-    painter.setFont(Theme::font(15, isChecked() ? QFont::DemiBold : QFont::Normal));
+    painter.setFont(Theme::font(14, isChecked() ? QFont::DemiBold : QFont::Medium));
     painter.setPen(isChecked() ? colors.text : Theme::mix(colors.muted, colors.text, glow()));
-    const QRect line = QRect(0, 0, width(), 2 * middle).adjusted(padding + dot + 8, 0, -padding / 2, 0);
+    const QRect line = rect().adjusted(padding + dot + 8, 0, -padding / 2, 0);
     painter.drawText(line, Qt::AlignVCenter | Qt::AlignLeft, painter.fontMetrics().elidedText(text(), Qt::ElideRight, line.width()));
     paintFocus(painter, colors.text);
 }
@@ -60,7 +63,7 @@ TabBar::TabBar(const QStringList &titles, QWidget *parent)
     : QWidget(parent)
 {
     auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(4, 0, 4, 0);
+    layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     for (const QString &title : titles) {
         const int index = int(m_tabs.size());
@@ -103,7 +106,7 @@ void TabBar::setRunning(int index, bool running)
 QRect TabBar::target() const
 {
     const QRect tab = m_tabs[m_current]->geometry();
-    return {tab.left() + padding, height() - markerHeight, tab.width() - 2 * padding, markerHeight};
+    return tab.adjusted(inset, inset, -inset, -inset);
 }
 
 void TabBar::resizeEvent(QResizeEvent *event)
@@ -121,16 +124,25 @@ void TabBar::resizeEvent(QResizeEvent *event)
 void TabBar::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
-    painter.fillRect(0, height() - 1, width(), 1, Theme::instance().line());
+    painter.setRenderHint(QPainter::Antialiasing);
+    const Theme &theme = Theme::instance();
+    const QRectF track(0, 0, m_tabs.last()->geometry().right() + 1, height());
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(theme.lift(0.05));
+    painter.drawRoundedRect(track, track.height() / 2, track.height() / 2);
+
     // Ohne Hinweis findet niemand aus dem Terminal zurück, dort gehört die Tabulatortaste dem Programm.
     const QString hint = QStringLiteral("Strg+Alt+0  Startspalte     1 bis %1  Terminal").arg(m_tabs.size());
-    painter.setFont(Theme::font(12));
-    const int free = width() - m_tabs.last()->geometry().right() - 2 * hintMargin;
-    if (painter.fontMetrics().horizontalAdvance(hint) <= free) {
-        painter.setPen(Theme::instance().palette().muted);
-        painter.drawText(rect().adjusted(0, 0, -hintMargin, -markerHeight), Qt::AlignVCenter | Qt::AlignRight, hint);
+    painter.setFont(Theme::font(12, QFont::Medium));
+    if (painter.fontMetrics().horizontalAdvance(hint) <= width() - track.right() - 2 * hintMargin) {
+        painter.setPen(theme.palette().muted);
+        painter.drawText(rect().adjusted(0, 0, -hintMargin, 0), Qt::AlignVCenter | Qt::AlignRight, hint);
     }
     if (m_current >= 0) {
-        painter.fillRect(m_marker.currentValue().toRect(), Theme::instance().palette().accent);
+        const QRectF marker = m_marker.currentValue().toRect();
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(theme.lift(0.14));
+        painter.drawRoundedRect(marker, marker.height() / 2, marker.height() / 2);
+        glass::edge(painter, marker, marker.height() / 2, 1.2);
     }
 }

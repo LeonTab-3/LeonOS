@@ -34,14 +34,14 @@ Theme &Theme::instance()
 const QList<Palette> &Theme::palettes()
 {
     static const QList<Palette> all = {
-        {QStringLiteral("Blut"), QColor(0, 0, 0), 0x120b0c, 0xece7e7, 0x9a8f90, 0xff2e3e, 0xffb020,
-         {0x1a0507, 0x5c0b14, 0xb31324, 0xff2e3e, 0xfff1ef}},
-        {QStringLiteral("Eis"), 0x07090c, 0x0f151a, 0xe6eef2, 0x82929c, 0x8fe3ff, 0xff6b3d,
-         {0x0e1b26, 0x123f5c, 0x1f86b0, 0x8fe3ff, 0xffffff}},
-        {QStringLiteral("Phosphor"), 0x060a08, 0x0d1612, 0xe2f2e8, 0x7d9688, 0x6df2a0, 0xffb020,
-         {0x0b1f15, 0x0f4a2e, 0x1f9a5c, 0x6df2a0, 0xf4fff8}},
-        {QStringLiteral("Mono"), 0x08080a, 0x121215, 0xeeeef0, 0x8a8a92, 0xffffff, 0xff5a4f,
-         {0x16161a, 0x36363d, 0x6d6d76, 0xb9b9c2, 0xffffff}},
+        {QStringLiteral("Aurora"), QStringLiteral("LeonOS"), 0x05070f, 0x111830, 0xeef2ff, 0x9aa6c8, 0x5cc8ff, 0xffb454,
+         {0x5cc8ff, 0xa58bff, 0xff7ab8}},
+        {QStringLiteral("Blut"), QStringLiteral("LeonOS-Blut"), 0x0a0405, 0x1f1113, 0xf6ecec, 0xb09b9d, 0xff5a64, 0xffb020,
+         {0xff5a64, 0xff4f8f, 0xffa24c}},
+        {QStringLiteral("Phosphor"), QStringLiteral("LeonOS-Phosphor"), 0x030a07, 0x0f1f18, 0xe6f6ed, 0x8fac9d, 0x5ff0a0, 0xffb020,
+         {0x5ff0a0, 0x35c8d0, 0xc4f266}},
+        {QStringLiteral("Mono"), QStringLiteral("LeonOS-Mono"), 0x08080a, 0x18181c, 0xf0f0f2, 0x9c9ca6, 0xffffff, 0xff6a5f,
+         {0xffffff, 0x8f98ad, 0xd9d2c6}},
     };
     return all;
 }
@@ -86,6 +86,18 @@ QColor Theme::line() const
     return mix(palette().background, palette().text, lineStrength);
 }
 
+QColor Theme::lift(double strength) const
+{
+    QColor color = palette().text;
+    color.setAlphaF(float(strength));
+    return color;
+}
+
+QString Theme::wallpaper() const
+{
+    return QStringLiteral("/usr/share/wallpapers/%1/contents/images/3840x2160.jpg").arg(palette().picture);
+}
+
 QString Theme::terminalScheme() const
 {
     const QString folder = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
@@ -94,8 +106,8 @@ QString Theme::terminalScheme() const
 
     const Palette &colors = palette();
     const QList<QColor> ansi = {
-        QColor(0x2a1f21), QColor(0xf2706b), QColor(0x7fd99a), QColor(0xe9c46a),
-        QColor(0x74a9f7), QColor(0xc49bf2), QColor(0x6cc7d4), QColor(0xd6cdce),
+        QColor(0x1e2740), QColor(0xff7d8a), QColor(0x6fe3b4), QColor(0xffd27a),
+        QColor(0x7fb0ff), QColor(0xb9a2ff), QColor(0x62d9f0), QColor(0xd5dcf2),
     };
     QSettings scheme(path, QSettings::IniFormat);
     scheme.setValue(QStringLiteral("General/Description"), colors.name);
@@ -116,8 +128,10 @@ QString Theme::terminalScheme() const
 
 QFont Theme::font(int pixels, QFont::Weight weight)
 {
-    QFont font(QStringLiteral("IBM Plex Mono"));
-    font.setStyleHint(QFont::Monospace);
+    QFont font(QStringLiteral("Manrope"));
+    font.setStyleHint(QFont::SansSerif);
+    // Ziffern gleicher Breite, sonst zittern laufende Werte.
+    font.setFeature("tnum", 1);
     font.setPixelSize(pixels);
     font.setWeight(weight);
     return font;

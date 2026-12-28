@@ -1,5 +1,6 @@
 #include "section.h"
 
+#include "glass.h"
 #include "theme.h"
 
 #include <QMouseEvent>
@@ -9,7 +10,7 @@
 namespace {
 constexpr int margin = 20;
 constexpr int titleHeight = 20;
-constexpr int gap = 10;
+constexpr int gap = 12;
 constexpr int bottom = 18;
 constexpr int top = 16;
 }
@@ -19,6 +20,7 @@ Section::Section(const QString &title, QWidget *parent)
     , m_title(title)
 {
     setAccessibleName(title);
+    glass::mark(this);
     setMouseTracking(true);
     connect(&Theme::instance(), &Theme::changed, this, qOverload<>(&QWidget::update));
 }
@@ -56,12 +58,11 @@ void Section::paintEvent(QPaintEvent *)
     QPainter painter(this);
     const Palette &colors = Theme::instance().palette();
     const QRect head(margin, top, width() - 2 * margin, titleHeight);
-    painter.setFont(Theme::font(13, QFont::DemiBold));
+    painter.setFont(Theme::font(14, QFont::DemiBold));
     painter.setPen(colors.text);
     painter.drawText(head, Qt::AlignVCenter | Qt::AlignLeft, m_title);
-    painter.setFont(Theme::font(13));
+    painter.setFont(Theme::font(12, QFont::Medium));
     painter.setPen(colors.muted);
     painter.drawText(head, Qt::AlignVCenter | Qt::AlignRight, m_detail);
-    painter.fillRect(0, height() - 1, width(), 1, Theme::instance().line());
     paintContent(painter);
 }

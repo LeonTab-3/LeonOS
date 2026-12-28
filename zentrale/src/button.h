@@ -16,6 +16,10 @@ public:
 protected:
     // 0 in Ruhe, 1 wenn Maus oder Tastatur darauf stehen
     double glow() const;
+    // Radius der Ecken, standardmäßig rund wie eine Kapsel
+    virtual double radius() const;
+    // Leichte Glasfläche, die beim Überfahren aufleuchtet
+    void paintPill(QPainter &painter, double rest) const;
     // Auf gefüllten Flächen braucht der Rahmen eine dunkle Farbe.
     void paintFocus(QPainter &painter, const QColor &ring) const;
 

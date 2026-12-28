@@ -2,7 +2,7 @@
 
 #include <QWidget>
 
-// Abschnitt einer Spalte: Überschrift links, Zusatz rechts, Haarlinie als Abschluss.
+// Schwebende Karte: Überschrift links, Zusatz rechts, darunter der Inhalt.
 class Section : public QWidget
 {
     Q_OBJECT

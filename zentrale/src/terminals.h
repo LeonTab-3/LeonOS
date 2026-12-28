@@ -2,6 +2,7 @@
 
 #include <QHash>
 #include <QStackedLayout>
+#include <QTemporaryDir>
 #include <QWidget>
 
 class QTermWidget;
@@ -32,16 +33,23 @@ public:
     void open(int index);
     int current() const;
     int runningCount() const;
+    // Das Terminal malt seinen Untergrund selbst. Es bekommt deshalb das Glas als Bild,
+    // passend zu seiner Lage in diesem Widget.
+    void setBackdrop(const QPixmap &glass);
 
 private:
     QWidget *createNotice(const Shell &shell);
     QTermWidget *start(int index);
     void close(int index);
     void restyle();
+    void applyBackdrop(QTermWidget *terminal);
 
     QList<Shell> m_shells;
     QHash<int, QTermWidget *> m_running;
     TabBar *m_tabs;
     QStackedLayout *m_stack;
     QWidget *m_notice = nullptr;
+    QTemporaryDir m_pictures;
+    QString m_backdrop;
+    int m_pictureNumber = 0;
 };

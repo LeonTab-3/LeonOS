@@ -1,15 +1,15 @@
 #include "window.h"
 
-#include "dissolve.h"
 #include "gauges.h"
 #include "header.h"
 #include "launcher.h"
 #include "motion.h"
-#include "pulse.h"
+#include "reveal.h"
 #include "terminals.h"
 #include "theme.h"
 
 #include <QCloseEvent>
+#include <QCursor>
 #include <QDragEnterEvent>
 #include <QHBoxLayout>
 #include <QLocale>
@@ -23,24 +23,16 @@
 #include <QWindow>
 
 #include <algorithm>
-#include <numeric>
+#include <utility>
 
 namespace {
 constexpr int refreshInterval = 1000;
-constexpr int launcherWidth = 264;
+constexpr int launcherWidth = 292;
 constexpr int gaugeWidth = 340;
 constexpr int roomForGauges = 1200;
+constexpr int margin = 16;
+constexpr int gap = 14;
 constexpr double megahertzPerGigahertz = 1000;
-
-// Senkrechte Haarlinie zwischen zwei Spalten
-class Divider : public QWidget
-{
-public:
-    Divider() { setFixedWidth(1); }
-
-protected:
-    void paintEvent(QPaintEvent *) override { QPainter(this).fillRect(rect(), Theme::instance().line()); }
-};
 }
 
 Window::Window(const QList<Shell> &shells, QWidget *parent)
@@ -57,30 +49,35 @@ Window::Window(const QList<Shell> &shells, QWidget *parent)
     addShortcuts();
 
     auto *columns = new QHBoxLayout;
-    columns->setSpacing(0);
+    columns->setSpacing(gap);
     columns->addWidget(m_launcher);
-    columns->addWidget(new Divider);
     columns->addWidget(m_terminals, 1);
     columns->addWidget(m_gauges = createGauges());
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    layout->setContentsMargins(margin, margin, margin, margin);
+    layout->setSpacing(gap);
+    // Die Größe bestimmt der Bildschirm, nicht der Inhalt.
+    layout->setSizeConstraint(QLayout::SetNoConstraint);
     layout->addWidget(m_header);
     layout->addLayout(columns, 1);
+    watchGlass();
 
     connect(&Theme::instance(), &Theme::aboutToChange, this, [this] {
         if (isVisible() && !motion::reduced()) {
-            new Dissolve(grab(), this);
+            new Reveal(grab(), mapFromGlobal(QCursor::pos()), this);
         }
     });
-    connect(&Theme::instance(), &Theme::changed, this, qOverload<>(&QWidget::update));
+    connect(&Theme::instance(), &Theme::changed, this, [this] {
+        m_scene.invalidateBackground();
+        m_sceneOutdated = true;
+        update();
+    });
 
     auto *timer = new QTimer(this);
     connect(timer, &QTimer::timeout, this, &Window::refresh);
     timer->start(refreshInterval);
     refresh();
-    m_terminals->open(0);
 }
 
 void Window::addShortcuts()
@@ -98,19 +95,15 @@ Terminals *Window::terminals() const
 QWidget *Window::createGauges()
 {
     auto *column = new QWidget;
-    column->setFixedWidth(gaugeWidth + 1);
-    auto *frame = new QHBoxLayout(column);
-    frame->setContentsMargins(0, 0, 0, 0);
-    frame->setSpacing(0);
-    frame->addWidget(new Divider);
-    auto *layout = new QVBoxLayout;
-    layout->setSpacing(0);
-    frame->addLayout(layout, 1);
+    column->setFixedWidth(gaugeWidth);
+    auto *layout = new QVBoxLayout(column);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(gap);
     m_cores = new CoreMap;
     m_usages = new UsageList;
     m_network = new NetworkGraph;
     m_processes = new ProcessList;
-    layout->addWidget(m_cores, 5);
+    layout->addWidget(m_cores, 4);
     layout->addWidget(m_usages);
     layout->addWidget(m_network, 3);
     layout->addWidget(m_processes, 4);
@@ -136,9 +129,6 @@ void Window::refresh()
 void Window::refreshDetails()
 {
     m_header->refresh();
-    const auto battery = metrics::battery();
-    m_launcher->pulse()->setSaving(battery && battery->discharging);
-
     QStringList details = {QStringLiteral("%1 Kerne").arg(m_lastCpu.size())};
     if (const double clock = metrics::parseClock(metrics::readFile(QStringLiteral("/proc/cpuinfo"))); clock > 0) {
         details.append(QLocale().toString(clock / megahertzPerGigahertz, 'f', 1) + QStringLiteral(" GHz"));
@@ -165,9 +155,6 @@ void Window::refreshProcessor()
     }
     m_lastCpu = cpu;
     m_cores->addSample(loads);
-    if (!loads.isEmpty()) {
-        m_launcher->pulse()->setLoad(std::accumulate(loads.begin(), loads.end(), 0.0) / double(loads.size()));
-    }
 }
 
 void Window::refreshNetwork()
@@ -185,9 +172,56 @@ void Window::refreshNetwork()
     m_sinceSample.restart();
 }
 
-void Window::paintEvent(QPaintEvent *)
+// Bewegt sich eine Glasfläche, ändert sich das Bild unter ihr.
+void Window::watchGlass()
 {
-    QPainter(this).fillRect(rect(), Theme::instance().palette().background);
+    for (QWidget *widget : findChildren<QWidget *>()) {
+        if (glass::isMarked(widget)) {
+            widget->installEventFilter(this);
+        }
+    }
+}
+
+bool Window::eventFilter(QObject *watched, QEvent *event)
+{
+    switch (event->type()) {
+    case QEvent::Resize:
+    case QEvent::Move:
+    case QEvent::Show:
+    case QEvent::Hide:
+        m_sceneOutdated = true;
+        update();
+        break;
+    default:
+        break;
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+const QPixmap &Window::scene()
+{
+    if (m_sceneOutdated || m_scene.pixmap().deviceIndependentSize().toSize() != size()) {
+        m_scene.render(this);
+        m_sceneOutdated = false;
+        const QRectF area(m_terminals->mapTo(this, QPoint()), m_terminals->size());
+        const double ratio = m_scene.pixmap().devicePixelRatio();
+        m_terminals->setBackdrop(m_scene.pixmap().copy(QRectF(area.topLeft() * ratio, area.size() * ratio).toRect()));
+    }
+    return m_scene.pixmap();
+}
+
+void Window::paintEvent(QPaintEvent *event)
+{
+    if (!std::exchange(m_started, true)) {
+        // Erst jetzt steht die Größe fest. Früher gestartet bräche die Begrüßung im Terminal falsch um.
+        QMetaObject::invokeMethod(this, [this] { m_terminals->open(std::max(0, m_terminals->current())); }, Qt::QueuedConnection);
+    }
+    const QPixmap &image = scene();
+    const double ratio = image.devicePixelRatio();
+    QPainter painter(this);
+    for (const QRect &area : event->region()) {
+        painter.drawPixmap(QRectF(area), image, QRectF(area.x() * ratio, area.y() * ratio, area.width() * ratio, area.height() * ratio));
+    }
 }
 
 void Window::showEvent(QShowEvent *event)
@@ -196,11 +230,10 @@ void Window::showEvent(QShowEvent *event)
     if (m_revealed || motion::reduced()) {
         return;
     }
-    // Beim Anmelden setzt sich die Zentrale aus Quadraten zusammen.
+    // Beim Anmelden wächst die Zentrale als Blase aus dem Hintergrund.
     m_revealed = true;
-    QPixmap cover(size());
-    cover.fill(Theme::instance().palette().background);
-    new Dissolve(cover, this);
+    scene();
+    new Reveal(m_scene.background(), rect().center(), this);
 }
 
 void Window::closeEvent(QCloseEvent *event)

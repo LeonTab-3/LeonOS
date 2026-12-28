@@ -3,21 +3,23 @@
 #include "theme.h"
 
 #include <QPainter>
+#include <QPainterPath>
 
 #include <algorithm>
 #include <numeric>
 
 namespace {
-constexpr int historyLength = 240;
-constexpr int pitch = 5;
-constexpr int dot = 4;
-constexpr int tallestBand = 12;
-constexpr double quietLoad = 0.02;
+// Ein Wert je Sekunde, die Verläufe zeigen also die letzten zwei Minuten.
+constexpr int historyLength = 120;
 constexpr double alertLoad = 0.9;
 constexpr double minimumScale = 64 * 1024;
-constexpr int rowHeight = 26;
-constexpr int usageHeight = 46;
-constexpr int valueHeight = 52;
+constexpr int processorBubble = 112;
+constexpr int usageBubble = 58;
+constexpr int usageHeight = 72;
+constexpr int rowHeight = 30;
+constexpr int capsuleWidth = 8;
+constexpr int capsuleGap = 5;
+constexpr int historyHeight = 64;
 
 template<typename T>
 void remember(QList<T> &samples, const T &sample)
@@ -33,13 +35,13 @@ double average(const QList<double> &values)
     return values.isEmpty() ? 0.0 : std::accumulate(values.begin(), values.end(), 0.0) / double(values.size());
 }
 
-// Fasst Kerne zusammen, wenn nicht jeder ein eigenes Band bekommen kann.
-QList<double> grouped(const QList<double> &loads, int bands)
+// Fasst Kerne zusammen, wenn nicht jeder eine eigene Kapsel bekommen kann.
+QList<double> grouped(const QList<double> &loads, int groups)
 {
     QList<double> result;
-    for (int band = 0; band < bands; ++band) {
-        const qsizetype from = band * loads.size() / bands;
-        const qsizetype to = std::max(from + 1, (band + 1) * loads.size() / bands);
+    for (int group = 0; group < groups; ++group) {
+        const qsizetype from = group * loads.size() / groups;
+        const qsizetype to = std::max(from + 1, (group + 1) * loads.size() / groups);
         result.append(average(loads.mid(from, to - from)));
     }
     return result;
@@ -51,94 +53,144 @@ QString age(qsizetype samples)
     return samples == 0 ? QStringLiteral("jetzt") : QStringLiteral("vor %1 s").arg(samples);
 }
 
-// Große Zahl mit kleiner Einheit dahinter
-void drawValue(QPainter &painter, const QRect &area, const QString &number, const QString &unit)
+qsizetype sampleAt(const QRect &area, int x, qsizetype count)
 {
-    const Palette &colors = Theme::instance().palette();
-    painter.setFont(Theme::font(48, QFont::Light));
-    painter.setPen(colors.text);
-    painter.drawText(area, Qt::AlignLeft | Qt::AlignVCenter, number);
-    const int width = painter.fontMetrics().horizontalAdvance(number);
-    painter.setFont(Theme::font(18));
-    painter.setPen(colors.muted);
-    painter.drawText(area.adjusted(width + 5, 0, 0, -8), Qt::AlignLeft | Qt::AlignBottom, unit);
+    const double share = double(x - area.left()) / std::max(1, area.width() - 1);
+    return count - historyLength + qRound(share * (historyLength - 1));
+}
+
+// Weiche Fläche unter einer Kurve. Werte liegen zwischen 0 und 1, der neueste steht rechts.
+void paintCurve(QPainter &painter, const QRectF &area, const QList<double> &values, const QColor &color, bool downwards)
+{
+    if (values.size() < 2) {
+        return;
+    }
+    const double step = area.width() / (historyLength - 1);
+    const double base = downwards ? area.top() : area.bottom();
+    const auto point = [&](qsizetype index) {
+        const double reach = std::clamp(values[index], 0.0, 1.0) * (area.height() - 2);
+        return QPointF(area.right() - double(values.size() - 1 - index) * step, downwards ? base + 1 + reach : base - 1 - reach);
+    };
+    QPainterPath line(point(0));
+    for (qsizetype index = 1; index < values.size(); ++index) {
+        const QPointF from = point(index - 1);
+        const QPointF to = point(index);
+        const double middle = (from.x() + to.x()) / 2;
+        line.cubicTo({middle, from.y()}, {middle, to.y()}, to);
+    }
+    QPainterPath body = line;
+    body.lineTo(area.right(), base);
+    body.lineTo(point(0).x(), base);
+    body.closeSubpath();
+    QLinearGradient shade(0, downwards ? area.bottom() : area.top(), 0, base);
+    QColor strong = color;
+    strong.setAlphaF(0.50F);
+    QColor weak = color;
+    weak.setAlphaF(0.04F);
+    shade.setColorAt(0, strong);
+    shade.setColorAt(1, weak);
+    painter.fillPath(body, shade);
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(color, 2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.drawPath(line);
 }
 }
 
 CoreMap::CoreMap(QWidget *parent)
     : Section(QStringLiteral("Prozessor"), parent)
+    , m_level(this)
 {
+}
+
+QSize CoreMap::sizeHint() const
+{
+    return {0, height() - contentRect().height() + processorBubble + historyHeight + 16};
+}
+
+QSize CoreMap::minimumSizeHint() const
+{
+    return {0, height() - contentRect().height() + processorBubble};
 }
 
 void CoreMap::addSample(const QList<double> &loads)
 {
-    remember(m_samples, loads);
-    setAccessibleName(QStringLiteral("Prozessor %1 %").arg(qRound(average(loads) * 100)));
+    m_loads = loads;
+    const double load = average(loads);
+    remember(m_history, load);
+    m_level.set(load);
+    setAccessibleName(QStringLiteral("Prozessor %1 %").arg(qRound(load * 100)));
     update();
 }
 
-CoreMap::Grid CoreMap::grid() const
+QRect CoreMap::coreArea() const
 {
-    if (m_samples.isEmpty() || m_samples.last().isEmpty()) {
-        return {};
-    }
-    Grid grid;
-    grid.area = contentRect().adjusted(0, valueHeight + 6, 0, 0);
-    grid.columns = grid.area.width() / pitch;
-    const int cores = int(m_samples.last().size());
-    const int rows = grid.area.height() / pitch;
-    // Zwischen zwei Bändern bleibt eine Zeile frei, sofern der Platz reicht.
-    grid.height = std::clamp((rows + 1) / cores - 1, 1, tallestBand);
-    grid.gap = grid.height > 1 ? 1 : 0;
-    grid.bands = std::min(cores, (rows + grid.gap) / (grid.height + grid.gap));
-    return grid;
+    return contentRect().adjusted(processorBubble + 20, 62, 0, 0).intersected({0, 0, width(), contentRect().top() + processorBubble - 2});
+}
+
+QRect CoreMap::historyArea() const
+{
+    return contentRect().adjusted(0, processorBubble + 14, 0, 0);
+}
+
+int CoreMap::capsules() const
+{
+    return std::min(int(m_loads.size()), (coreArea().width() + capsuleGap) / (capsuleWidth + capsuleGap));
 }
 
 void CoreMap::paintContent(QPainter &painter)
 {
-    const Grid bands = grid();
-    if (bands.bands < 1) {
-        return;
-    }
-    const QRect area = contentRect();
-    drawValue(painter, {area.left() - 2, area.top() - 6, area.width(), valueHeight},
-              QString::number(qRound(average(m_samples.last()) * 100)), QStringLiteral("%"));
-
+    painter.setRenderHint(QPainter::Antialiasing);
     const Theme &theme = Theme::instance();
-    for (int column = 0; column < bands.columns; ++column) {
-        const qsizetype sample = m_samples.size() - bands.columns + column;
-        const QList<double> loads = sample >= 0 ? grouped(m_samples[sample], bands.bands) : QList<double>(bands.bands, 0.0);
-        for (int band = 0; band < bands.bands; ++band) {
-            const int lit = loads[band] > quietLoad ? std::max(1, qRound(loads[band] * bands.height)) : 0;
-            const int bottom = band * (bands.height + bands.gap) + bands.height - 1;
-            for (int step = 0; step < bands.height; ++step) {
-                // Je höher der Punkt, desto heller. In einer einzelnen Zeile zeigt die Farbe den Wert.
-                const double level = bands.height > 1 ? double(step + 1) / bands.height : loads[band];
-                painter.fillRect(bands.area.left() + column * pitch, bands.area.top() + (bottom - step) * pitch, dot, dot,
-                                 theme.heat(step < lit ? 0.25 + 0.6 * level * level : 0));
-            }
-        }
+    const Palette &colors = theme.palette();
+    const QRect area = contentRect();
+    paintBubble(painter, QRectF(area.left(), area.top(), processorBubble, processorBubble), m_level.value(), m_level.phase());
+
+    const QRect value(area.left() + processorBubble + 18, area.top() - 2, area.width() - processorBubble - 18, 56);
+    const QString number = QString::number(qRound(m_level.value() * 100));
+    painter.setFont(Theme::font(46, QFont::Light));
+    painter.setPen(colors.text);
+    painter.drawText(value, Qt::AlignLeft | Qt::AlignVCenter, number);
+    const int width = painter.fontMetrics().horizontalAdvance(number);
+    painter.setFont(Theme::font(18, QFont::Medium));
+    painter.setPen(colors.muted);
+    painter.drawText(value.adjusted(width + 6, 0, 0, -9), Qt::AlignLeft | Qt::AlignBottom, QStringLiteral("%"));
+
+    const QRect cores = coreArea();
+    painter.setPen(Qt::NoPen);
+    const QList<double> loads = capsules() > 0 ? grouped(m_loads, capsules()) : QList<double>();
+    for (int index = 0; index < loads.size(); ++index) {
+        const QRectF shell(cores.left() + index * (capsuleWidth + capsuleGap), cores.top(), capsuleWidth, cores.height());
+        painter.setBrush(theme.lift(0.10));
+        painter.drawRoundedRect(shell, capsuleWidth / 2.0, capsuleWidth / 2.0);
+        const double filled = std::max<double>(capsuleWidth, loads[index] * shell.height());
+        painter.setBrush(theme.heat(loads[index]));
+        painter.drawRoundedRect(QRectF(shell.left(), shell.bottom() - filled, capsuleWidth, filled), capsuleWidth / 2.0, capsuleWidth / 2.0);
+    }
+    if (historyArea().height() >= 20) {
+        paintCurve(painter, historyArea(), m_history, colors.accent, false);
     }
 }
 
 QString CoreMap::describe(const QPoint &position) const
 {
-    const Grid bands = grid();
-    if (bands.bands < 1 || !bands.area.contains(position)) {
+    if (const QRect cores = coreArea(); cores.contains(position)) {
+        const int groups = capsules();
+        const int group = (position.x() - cores.left()) / (capsuleWidth + capsuleGap);
+        if (group >= groups) {
+            return {};
+        }
+        const qsizetype first = group * m_loads.size() / groups;
+        const qsizetype last = std::max(first, (group + 1) * m_loads.size() / groups - 1);
+        const QString name = first == last ? QStringLiteral("Kern %1").arg(first + 1)
+                                           : QStringLiteral("Kerne %1 bis %2").arg(first + 1).arg(last + 1);
+        return QStringLiteral("%1: %2 %").arg(name).arg(qRound(grouped(m_loads, groups)[group] * 100));
+    }
+    const QRect history = historyArea();
+    const qsizetype sample = sampleAt(history, position.x(), m_history.size());
+    if (!history.contains(position) || sample < 0 || sample >= m_history.size()) {
         return {};
     }
-    const int column = (position.x() - bands.area.left()) / pitch;
-    const int band = (position.y() - bands.area.top()) / pitch / (bands.height + bands.gap);
-    const qsizetype sample = m_samples.size() - bands.columns + column;
-    if (sample < 0 || sample >= m_samples.size() || band >= bands.bands) {
-        return {};
-    }
-    const QList<double> &loads = m_samples[sample];
-    const qsizetype first = band * loads.size() / bands.bands;
-    const qsizetype last = std::max(first, (band + 1) * loads.size() / bands.bands - 1);
-    const QString cores = first == last ? QStringLiteral("Kern %1").arg(first + 1)
-                                        : QStringLiteral("Kerne %1 bis %2").arg(first + 1).arg(last + 1);
-    return QStringLiteral("%1: %2 %, %3").arg(cores).arg(qRound(grouped(loads, bands.bands)[band] * 100)).arg(age(m_samples.size() - 1 - sample));
+    return QStringLiteral("%1 %, %2").arg(qRound(m_history[sample] * 100)).arg(age(m_history.size() - 1 - sample));
 }
 
 UsageList::UsageList(QWidget *parent)
@@ -153,8 +205,13 @@ void UsageList::setUsages(const QList<Usage> &usages)
         updateGeometry();
     }
     m_usages = usages;
+    while (m_levels.size() < usages.size()) {
+        m_levels.append(Level(this));
+    }
     QStringList spoken;
-    for (const Usage &usage : usages) {
+    for (int index = 0; index < usages.size(); ++index) {
+        const Usage &usage = usages[index];
+        m_levels[index].set(usage.totalKiB ? double(usage.usedKiB) / double(usage.totalKiB) : 0);
         spoken.append(QStringLiteral("%1 %2 von %3").arg(usage.label, metrics::formatMemory(usage.usedKiB), metrics::formatMemory(usage.totalKiB)));
     }
     setAccessibleDescription(spoken.join(QStringLiteral(", ")));
@@ -163,32 +220,29 @@ void UsageList::setUsages(const QList<Usage> &usages)
 
 QSize UsageList::sizeHint() const
 {
-    return {0, height() - contentRect().height() + int(m_usages.size()) * usageHeight - 8};
+    return {0, height() - contentRect().height() + int(m_usages.size()) * usageHeight - (usageHeight - usageBubble)};
 }
 
 void UsageList::paintContent(QPainter &painter)
 {
+    painter.setRenderHint(QPainter::Antialiasing);
     const Palette &colors = Theme::instance().palette();
     const QRect area = contentRect();
     for (int index = 0; index < m_usages.size(); ++index) {
         const Usage &usage = m_usages[index];
-        const QRect row(area.left(), area.top() + index * usageHeight, area.width(), 22);
-        const double share = usage.totalKiB ? double(usage.usedKiB) / double(usage.totalKiB) : 0;
-        painter.setFont(Theme::font(14));
-        painter.setPen(colors.muted);
-        painter.drawText(row, Qt::AlignLeft | Qt::AlignVCenter, usage.label);
-        const QString total = QStringLiteral(" / %1").arg(metrics::formatMemory(usage.totalKiB));
-        painter.drawText(row, Qt::AlignRight | Qt::AlignVCenter, total);
+        const Level &level = m_levels[index];
+        const QRect bubble(area.left(), area.top() + index * usageHeight, usageBubble, usageBubble);
+        paintBubble(painter, bubble, level.value(), level.phase());
+        const QRect text(bubble.right() + 16, bubble.top() + 8, area.right() - bubble.right() - 16, 22);
+        painter.setFont(Theme::font(14, QFont::DemiBold));
         painter.setPen(colors.text);
-        painter.drawText(row.adjusted(0, 0, -painter.fontMetrics().horizontalAdvance(total), 0), Qt::AlignRight | Qt::AlignVCenter,
-                         metrics::formatMemory(usage.usedKiB));
-
-        const int steps = area.width() / pitch;
-        const int lit = qRound(share * steps);
-        for (int step = 0; step < steps; ++step) {
-            const QColor color = share >= alertLoad ? colors.alert : colors.accent;
-            painter.fillRect(area.left() + step * pitch, row.bottom() + 5, dot, dot, step < lit ? color : Theme::instance().heat(0));
-        }
+        painter.drawText(text, Qt::AlignLeft | Qt::AlignVCenter, usage.label);
+        painter.setPen(level.value() >= alertLoad ? colors.alert : colors.text);
+        painter.drawText(text, Qt::AlignRight | Qt::AlignVCenter, QStringLiteral("%1 %").arg(qRound(level.value() * 100)));
+        painter.setFont(Theme::font(13, QFont::Medium));
+        painter.setPen(colors.muted);
+        painter.drawText(text.translated(0, 22), Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("%1 von %2").arg(metrics::formatMemory(usage.usedKiB), metrics::formatMemory(usage.totalKiB)));
     }
 }
 
@@ -205,38 +259,32 @@ void NetworkGraph::addSample(double received, double sent)
 
 void NetworkGraph::paintContent(QPainter &painter)
 {
-    const QRect area = contentRect();
-    const int columns = area.width() / pitch;
-    const int half = area.height() / pitch / 2;
-    if (half < 1) {
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QRectF area = contentRect();
+    if (area.height() < 30) {
         return;
     }
-    const QList<QPointF> visible = m_samples.mid(std::max<qsizetype>(0, m_samples.size() - columns));
     double peak = minimumScale;
-    for (const QPointF &sample : visible) {
+    for (const QPointF &sample : std::as_const(m_samples)) {
         peak = std::max({peak, sample.x(), sample.y()});
     }
-    const Palette &colors = Theme::instance().palette();
-    const QColor idle = Theme::instance().heat(0);
-    const auto dots = [peak, half](double value) { return value > 0 ? std::max(1, qRound(value / peak * half)) : 0; };
-    for (int column = 0; column < columns; ++column) {
-        const qsizetype sample = visible.size() - columns + column;
-        const QPointF value = sample >= 0 ? visible[sample] : QPointF();
-        const int received = dots(value.x());
-        const int sent = dots(value.y());
-        const int x = area.left() + column * pitch;
-        for (int step = 0; step < half; ++step) {
-            painter.fillRect(x, area.top() + (half - 1 - step) * pitch, dot, dot, step < received ? colors.accent : idle);
-            painter.fillRect(x, area.top() + (half + step) * pitch + 4, dot, dot, step < sent ? colors.muted : idle);
-        }
+    QList<double> received;
+    QList<double> sent;
+    for (const QPointF &sample : std::as_const(m_samples)) {
+        received.append(sample.x() / peak);
+        sent.append(sample.y() / peak);
     }
+    const Palette &colors = Theme::instance().palette();
+    // Der Empfang bekommt mehr Platz, dort passiert meist mehr.
+    const double middle = area.top() + area.height() * 0.62;
+    paintCurve(painter, {area.left(), area.top(), area.width(), middle - area.top() - 1}, received, colors.ramp[0], false);
+    paintCurve(painter, {area.left(), middle + 1, area.width(), area.bottom() - middle - 1}, sent, colors.ramp[1], true);
 }
 
 QString NetworkGraph::describe(const QPoint &position) const
 {
     const QRect area = contentRect();
-    const int columns = area.width() / pitch;
-    const qsizetype sample = m_samples.size() - columns + (position.x() - area.left()) / pitch;
+    const qsizetype sample = sampleAt(area, position.x(), m_samples.size());
     if (!area.contains(position) || sample < 0 || sample >= m_samples.size()) {
         return {};
     }
@@ -268,15 +316,28 @@ void ProcessList::setProcesses(const QList<metrics::Process> &processes)
 
 void ProcessList::paintContent(QPainter &painter)
 {
-    const Palette &colors = Theme::instance().palette();
+    painter.setRenderHint(QPainter::Antialiasing);
+    const Theme &theme = Theme::instance();
     const QRect area = contentRect();
-    painter.setFont(Theme::font(14));
+    const quint64 largest = m_processes.isEmpty() ? 1 : std::max<quint64>(1, m_processes.first().residentKiB);
+    painter.setFont(Theme::font(13, QFont::Medium));
     for (int index = 0; index < std::min<int>(capacity(), m_processes.size()); ++index) {
-        const QRect row(area.left(), area.top() + index * rowHeight, area.width(), rowHeight);
         const metrics::Process &process = m_processes[index];
-        painter.setPen(colors.text);
-        painter.drawText(row, Qt::AlignVCenter | Qt::AlignLeft, process.name);
-        painter.setPen(colors.muted);
-        painter.drawText(row, Qt::AlignVCenter | Qt::AlignRight, metrics::formatMemory(process.residentKiB));
+        const QRect row(area.left(), area.top() + index * rowHeight, area.width(), rowHeight - 4);
+        // Die Kapsel hinter dem Namen zeigt den Anteil am größten Prozess.
+        const double share = double(process.residentKiB) / double(largest);
+        QColor fill = theme.palette().accent;
+        fill.setAlphaF(0.22F);
+        QPainterPath capsule;
+        capsule.addRoundedRect(row, row.height() / 2.0, row.height() / 2.0);
+        painter.fillPath(capsule, theme.lift(0.05));
+        QPainterPath filled;
+        filled.addRect(QRectF(row.left(), row.top(), row.width() * share, row.height()));
+        painter.fillPath(capsule.intersected(filled), fill);
+        const QRect text = row.adjusted(12, 0, -12, 0);
+        painter.setPen(theme.palette().text);
+        painter.drawText(text, Qt::AlignVCenter | Qt::AlignLeft, process.name);
+        painter.setPen(theme.palette().muted);
+        painter.drawText(text, Qt::AlignVCenter | Qt::AlignRight, metrics::formatMemory(process.residentKiB));
     }
 }

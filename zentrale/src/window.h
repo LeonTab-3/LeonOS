@@ -1,5 +1,6 @@
 #pragma once
 
+#include "glass.h"
 #include "metrics.h"
 
 #include <QElapsedTimer>
@@ -14,7 +15,7 @@ class Terminals;
 class UsageList;
 struct Shell;
 
-// Die Kommandozentrale: Startspalte links, Terminals in der Mitte, Messwerte rechts.
+// Die Kommandozentrale: schwebende Glasflächen über dem Hintergrund. Startspalte links, Terminals in der Mitte, Messwerte rechts.
 class Window : public QWidget
 {
     Q_OBJECT
@@ -32,6 +33,7 @@ Q_SIGNALS:
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void showEvent(QShowEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
@@ -41,6 +43,8 @@ protected:
 
 private:
     QWidget *createGauges();
+    void watchGlass();
+    const QPixmap &scene();
     bool isCovered() const;
     void refreshDetails();
     void addShortcuts();
@@ -59,5 +63,9 @@ private:
     QList<metrics::CpuTimes> m_lastCpu;
     metrics::Traffic m_lastTraffic;
     QElapsedTimer m_sinceSample;
+    Scene m_scene;
+    // Eine Glasfläche hat sich bewegt, das Bild darunter muss neu entstehen.
+    bool m_sceneOutdated = true;
     bool m_revealed = false;
+    bool m_started = false;
 };

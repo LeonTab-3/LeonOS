@@ -1,5 +1,7 @@
 #include "header.h"
 
+#include "bubble.h"
+#include "glass.h"
 #include "icons.h"
 #include "metrics.h"
 #include "theme.h"
@@ -12,19 +14,32 @@
 #include <QSysInfo>
 
 namespace {
-constexpr int headerHeight = 60;
-constexpr int margin = 20;
-constexpr int markSize = 24;
+constexpr int headerHeight = 48;
+constexpr int markSize = 26;
 constexpr int swatchArea = 40;
-constexpr int swatchInset = 14;
+constexpr int swatchSize = 20;
 constexpr int lowBattery = 15;
 constexpr int roomForMachine = 1200;
 
-QLabel *label(int pixels, QFont::Weight weight = QFont::Normal)
+QLabel *label(int pixels, QFont::Weight weight)
 {
     auto *result = new QLabel;
     result->setFont(Theme::font(pixels, weight));
     return result;
+}
+
+// Kapsel aus Glas mit nebeneinanderliegendem Inhalt
+QWidget *capsule(QList<QWidget *> content, int left, int right, int spacing)
+{
+    auto *pill = new QWidget;
+    glass::mark(pill, 0);
+    auto *layout = new QHBoxLayout(pill);
+    layout->setContentsMargins(left, 0, right, 0);
+    layout->setSpacing(spacing);
+    for (QWidget *widget : content) {
+        layout->addWidget(widget);
+    }
+    return pill;
 }
 }
 
@@ -46,47 +61,66 @@ Swatch::Swatch(int index, QWidget *parent)
 void Swatch::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
-    const QColor color = Theme::palettes()[m_index].accent;
-    const QRect area = rect().adjusted(swatchInset, swatchInset, -swatchInset, -swatchInset);
-    painter.fillRect(area, color);
-    if (Theme::instance().index() == m_index) {
-        painter.setPen(color);
-        painter.drawRect(area.adjusted(-4, -4, 3, 3));
-    } else {
-        QColor veil = Theme::instance().palette().background;
-        veil.setAlphaF(float(0.45 * (1 - glow())));
-        painter.fillRect(area, veil);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const QList<QColor> &hues = Theme::palettes()[m_index].ramp;
+    const bool chosen = Theme::instance().index() == m_index;
+    const double size = swatchSize * (chosen ? 1 : 0.8 + 0.2 * glow());
+    const QRectF ball((width() - size) / 2, (height() - size) / 2, size, size);
+    QLinearGradient fill(ball.topLeft(), ball.bottomRight());
+    fill.setColorAt(0, hues[0]);
+    fill.setColorAt(1, hues[1]);
+    painter.setPen(Qt::NoPen);
+    painter.setBrush(fill);
+    painter.drawEllipse(ball);
+    QRadialGradient gloss(ball.center() - QPointF(size * 0.16, size * 0.22), size * 0.3);
+    gloss.setColorAt(0, QColor(255, 255, 255, 170));
+    gloss.setColorAt(1, QColor(255, 255, 255, 0));
+    painter.setBrush(gloss);
+    painter.drawEllipse(ball);
+    if (chosen) {
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(Theme::instance().palette().text, 2));
+        painter.drawEllipse(ball.adjusted(-4, -4, 4, 4));
     }
     paintFocus(painter, Theme::instance().palette().text);
 }
 
+Mark::Mark(QWidget *parent)
+    : QWidget(parent)
+{
+    setFixedSize(markSize, markSize);
+    connect(&Theme::instance(), &Theme::changed, this, qOverload<>(&QWidget::update));
+}
+
+void Mark::paintEvent(QPaintEvent *)
+{
+    QPainter painter(this);
+    drawMark(painter, rect(), Theme::instance().palette().text);
+}
+
 Header::Header(QWidget *parent)
     : QWidget(parent)
-    , m_brand(label(18, QFont::DemiBold))
-    , m_machine(label(13))
-    , m_battery(label(13))
-    , m_date(label(13))
-    , m_clock(label(26, QFont::Light))
+    , m_brand(label(17, QFont::Bold))
+    , m_machine(label(13, QFont::Medium))
+    , m_battery(label(13, QFont::DemiBold))
+    , m_date(label(13, QFont::Medium))
+    , m_clock(label(20, QFont::DemiBold))
 {
     setFixedHeight(headerHeight);
     m_brand->setText(QStringLiteral("LeonOS"));
-
-    auto *layout = new QHBoxLayout(this);
-    layout->setContentsMargins(margin + markSize + 10, 0, margin, 0);
-    layout->setSpacing(22);
-    layout->addWidget(m_brand);
     m_machine->setMinimumWidth(1);
-    layout->addWidget(m_machine);
-    layout->addStretch();
-    auto *swatches = new QHBoxLayout;
-    swatches->setSpacing(0);
+
+    QList<QWidget *> swatches;
     for (int index = 0; index < Theme::palettes().size(); ++index) {
-        swatches->addWidget(new Swatch(index));
+        swatches.append(new Swatch(index));
     }
-    layout->addLayout(swatches);
-    layout->addWidget(m_battery);
-    layout->addWidget(m_date);
-    layout->addWidget(m_clock);
+    auto *layout = new QHBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(12);
+    layout->addWidget(capsule({new Mark, m_brand, m_machine}, 14, 20, 12));
+    layout->addStretch();
+    layout->addWidget(capsule(swatches, 8, 8, 0));
+    layout->addWidget(capsule({m_battery, m_date, m_clock}, 20, 20, 16));
 
     connect(&Theme::instance(), &Theme::changed, this, &Header::restyle);
     restyle();
@@ -98,7 +132,7 @@ void Header::refresh()
     const QDateTime now = QDateTime::currentDateTime();
     m_clock->setText(now.toString(QStringLiteral("HH:mm")));
     m_date->setText(QLocale().toString(now, QStringLiteral("dddd, d. MMMM")));
-    m_machine->setText(QStringLiteral("%1   Kernel %2   läuft seit %3")
+    m_machine->setText(QStringLiteral("%1     Kernel %2     läuft seit %3")
                            .arg(QSysInfo::machineHostName(), QSysInfo::kernelVersion(),
                                 metrics::formatUptime(metrics::readFile(QStringLiteral("/proc/uptime")))));
     const auto charge = metrics::battery();
@@ -119,19 +153,10 @@ void Header::restyle()
     for (QLabel *strong : {m_brand, m_clock}) {
         strong->setStyleSheet(QStringLiteral("color: %1;").arg(colors.text.name()));
     }
-    update();
 }
 
 void Header::resizeEvent(QResizeEvent *event)
 {
     QWidget::resizeEvent(event);
     m_machine->setVisible(width() >= roomForMachine);
-}
-
-void Header::paintEvent(QPaintEvent *)
-{
-    QPainter painter(this);
-    const Palette &colors = Theme::instance().palette();
-    drawMark(painter, QRectF(margin, (height() - markSize) / 2, markSize, markSize), colors.text, colors.accent);
-    painter.fillRect(0, height() - 1, width(), 1, Theme::instance().line());
 }

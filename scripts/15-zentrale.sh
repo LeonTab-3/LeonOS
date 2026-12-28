@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Übersetzt die Kommandozentrale in einer eigenen Bauumgebung und testet sie.
+# Übersetzt Kommandozentrale und Fensterrahmen in einer eigenen Bauumgebung und testet beides.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 require_root
 require_tools mmdebstrap
@@ -7,12 +7,12 @@ require_tools mmdebstrap
 DEV="$BUILD_DIR/devroot"
 KEYRING=/usr/share/keyrings/ubuntu-archive-keyring.gpg
 PACKAGES=cmake,ninja-build,qt6-base-dev,qt6-base-private-dev,libqtermwidget6-2-dev,libutf8proc-dev
-PACKAGES+=,liblayershellqtinterface-dev,fonts-jetbrains-mono,fonts-ibm-plex
+PACKAGES+=,liblayershellqtinterface-dev,libkdecorations3-dev,libkf6coreaddons-dev,libkirigami-dev,fonts-jetbrains-mono,fonts-manrope
 mkdir -p "$BUILD_DIR"
 
 unmount_dev() {
   local point
-  for point in dev/pts dev proc src; do
+  for point in dev/pts dev proc src/rahmen src/zentrale; do
     if mountpoint -q "$DEV/$point"; then umount "$DEV/$point"; fi
   done
 }
@@ -34,17 +34,22 @@ if [[ ! -f $stamp || $(<"$stamp") != "$recipe" ]]; then
 fi
 
 trap unmount_dev EXIT
-mkdir -p "$DEV/src" "$DEV/work"
-mount --bind "$REPO_ROOT/zentrale" "$DEV/src"
+mkdir -p "$DEV/src/zentrale" "$DEV/src/rahmen" "$DEV/work"
+mount --bind "$REPO_ROOT/zentrale" "$DEV/src/zentrale"
+mount --bind "$REPO_ROOT/rahmen" "$DEV/src/rahmen"
 mount -t proc proc "$DEV/proc"
 mount --bind /dev "$DEV/dev"
 mount -t devpts devpts "$DEV/dev/pts"
 
-log "Übersetze und teste die Zentrale"
 in_dev() { chroot "$DEV" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/root LANG=C.UTF-8 "$@"; }
-in_dev cmake -S /src -B /work/zentrale -G Ninja -DCMAKE_BUILD_TYPE=Release
-in_dev cmake --build /work/zentrale
-in_dev ctest --test-dir /work/zentrale --output-on-failure
+for part in zentrale rahmen; do
+  log "Übersetze und teste: $part"
+  in_dev cmake -S "/src/$part" -B "/work/$part" -G Ninja -DCMAKE_BUILD_TYPE=Release
+  in_dev cmake --build "/work/$part"
+  in_dev ctest --test-dir "/work/$part" --output-on-failure
+done
 mkdir -p "$BUILD_DIR/bin"
 install -s -m 0755 "$DEV/work/zentrale/leonos-zentrale" "$BUILD_DIR/bin/leonos-zentrale"
-log "Zentrale fertig: $BUILD_DIR/bin/leonos-zentrale"
+install -s -m 0644 "$DEV/work/rahmen/org.leonos.rahmen.so" "$BUILD_DIR/bin/org.leonos.rahmen.so"
+install -s -m 0644 "$DEV/work/rahmen/org.kde.desktop.so" "$BUILD_DIR/bin/org.kde.desktop.so"
+log "Fertig in $BUILD_DIR/bin"

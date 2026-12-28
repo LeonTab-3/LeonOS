@@ -1,20 +1,27 @@
 #include "terminals.h"
 
+#include "glass.h"
 #include "tabs.h"
 #include "theme.h"
 
 #include <QAction>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QLabel>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <qtermwidget.h>
 
+#include <utility>
+
 namespace {
 constexpr int scrollback = 10000;
 constexpr double fontSize = 11;
-constexpr int terminalMargin = 20;
+constexpr int terminalMargin = 6;
+constexpr int frame = 14;
+// Hintergrundbild auf die Größe des Terminals ziehen, siehe TerminalDisplay::BackgroundMode
+constexpr int stretch = 1;
 
 // Scheitert ein Programm kurz nach dem Start, bleibt seine Meldung stehen, bis jemand sie gelesen hat.
 // Bash und Zsh brauchen das nicht: Sie enden mit dem Fehler des letzten Befehls, den man schon gesehen hat.
@@ -33,6 +40,7 @@ Terminals::Terminals(const QList<Shell> &shells, QWidget *parent)
     , m_shells(shells)
     , m_stack(new QStackedLayout)
 {
+    glass::mark(this, glass::cardRadius, glass::deep);
     QStringList titles;
     for (int index = 0; index < m_shells.size(); ++index) {
         titles.append(m_shells[index].title);
@@ -44,8 +52,8 @@ Terminals::Terminals(const QList<Shell> &shells, QWidget *parent)
     m_tabs = new TabBar(titles);
 
     auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
+    layout->setContentsMargins(frame, frame, frame, frame);
+    layout->setSpacing(frame - terminalMargin);
     layout->addWidget(m_tabs);
     layout->addLayout(m_stack, 1);
 
@@ -108,7 +116,7 @@ QWidget *Terminals::createNotice(const Shell &shell)
                                        colors.accent.name(), shell.package));
     notice->setTextFormat(Qt::RichText);
     notice->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-    notice->setMargin(terminalMargin + 8);
+    notice->setMargin(terminalMargin);
     notice->setTextInteractionFlags(Qt::TextSelectableByMouse);
     return notice;
 }
@@ -147,6 +155,7 @@ QTermWidget *Terminals::start(int index)
     addShortcut("Ctrl+Shift+C", &QTermWidget::copyClipboard);
     addShortcut("Ctrl+Shift+V", &QTermWidget::pasteClipboard);
 
+    applyBackdrop(terminal);
     // Erst nach dem Signal aufräumen: Das Terminal ist dann noch selbst aktiv.
     connect(terminal, &QTermWidget::finished, this, [this, index] { close(index); }, Qt::QueuedConnection);
     m_running.insert(index, terminal);
@@ -174,6 +183,36 @@ void Terminals::close(int index)
                 open(0);
             }
         });
+    }
+}
+
+void Terminals::setBackdrop(const QPixmap &glass)
+{
+    const double ratio = glass.devicePixelRatio();
+    // Beim ersten Bild ist das Innere noch nicht angeordnet, deshalb zählen hier nur feste Maße.
+    const QRectF area = rect().adjusted(frame, frame + m_tabs->height() + layout()->spacing(), -frame, -frame);
+    const QImage part = glass.copy(QRectF(area.topLeft() * ratio, area.size() * ratio).toRect()).toImage();
+    // Jedes Bild bekommt einen neuen Namen, sonst liefert Qt das alte aus seinem Zwischenspeicher.
+    const QString path = m_pictures.filePath(QStringLiteral("glas-%1.bmp").arg(m_pictureNumber++));
+    if (part.isNull() || !part.save(path)) {
+        return;
+    }
+    const QString outdated = std::exchange(m_backdrop, path);
+    for (QTermWidget *terminal : std::as_const(m_running)) {
+        applyBackdrop(terminal);
+    }
+    if (!outdated.isEmpty()) {
+        QFile::remove(outdated);
+    }
+}
+
+// Ohne Bild bleibt der Untergrund einfarbig.
+void Terminals::applyBackdrop(QTermWidget *terminal)
+{
+    if (!m_backdrop.isEmpty()) {
+        terminal->setTerminalBackgroundMode(stretch);
+        terminal->setTerminalBackgroundImage(m_backdrop);
+        terminal->update();
     }
 }
 

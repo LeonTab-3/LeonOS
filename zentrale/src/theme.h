@@ -8,13 +8,15 @@
 
 struct Palette {
     QString name;
+    // Ordner des Hintergrundbilds
+    QString picture;
     QColor background;
     QColor raised;
     QColor text;
     QColor muted;
     QColor accent;
     QColor alert;
-    // Farbverlauf für Messwerte, von "ruhig" bis "voll ausgelastet".
+    // Drei Farben der schillernden Haut. Zugleich der Verlauf für Messwerte, von ruhig bis ausgelastet.
     QList<QColor> ramp;
 };
 
@@ -34,6 +36,9 @@ public:
     // Farbe für einen Messwert zwischen 0 und 1.
     QColor heat(double value) const;
     QColor line() const;
+    // Leichte Aufhellung für Flächen auf dem Glas
+    QColor lift(double strength) const;
+    QString wallpaper() const;
     static QColor mix(const QColor &from, const QColor &to, double share);
     // Schreibt das passende Farbschema für die Terminals und liefert dessen Pfad.
     QString terminalScheme() const;

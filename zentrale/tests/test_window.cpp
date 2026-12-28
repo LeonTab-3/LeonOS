@@ -1,8 +1,9 @@
 #include "button.h"
-#include "dissolve.h"
 #include "gauges.h"
+#include "glass.h"
 #include "header.h"
 #include "launcher.h"
+#include "reveal.h"
 #include "terminals.h"
 #include "theme.h"
 #include "window.h"
@@ -153,18 +154,18 @@ private Q_SLOTS:
         launcher.show();
         launcher.activateWindow();
         launcher.focusFirst();
-        const auto drop = launcher.findChild<DropButton *>();
-        QTRY_VERIFY(drop->hasFocus());
-        QTest::keyClick(drop, Qt::Key_Down);
-        auto *first = launcher.findChildren<LaunchButton *>().first();
+        auto *search = launcher.findChildren<LaunchButton *>().first();
+        QTRY_VERIFY(search->hasFocus());
+        QTest::keyClick(search, Qt::Key_Down);
+        auto *first = launcher.findChildren<AppTile *>().first();
         QVERIFY(first->hasFocus());
         QSignalSpy requested(&launcher, &Launcher::requested);
         QTest::keyClick(first, Qt::Key_Return);
         QCOMPARE(requested.size(), 1);
         QTest::keyClick(first, Qt::Key_Up);
-        QVERIFY(drop->hasFocus());
+        QVERIFY(search->hasFocus());
         QSignalSpy dismissed(&launcher, &Launcher::dismissed);
-        QTest::keyClick(drop, Qt::Key_Escape);
+        QTest::keyClick(search, Qt::Key_Escape);
         QCOMPARE(dismissed.size(), 1);
     }
 
@@ -182,7 +183,7 @@ private Q_SLOTS:
     // Ein Notebook mit 1920 × 1080 und 200 % hat 960 × 540 Punkte, davon gehen 44 an die Leiste.
     void everythingIsReachableOnSmallScreens()
     {
-        for (const QSize size : {QSize(960, 496), QSize(1024, 724), QSize(1366, 724), QSize(1920, 1036)}) {
+        for (const QSize size : {QSize(960, 496), QSize(1024, 700), QSize(1366, 700), QSize(1920, 1012)}) {
             Window window(shells);
             window.resize(size);
             window.show();
@@ -207,16 +208,17 @@ private Q_SLOTS:
 
     void focusRingIsVisibleOnFilledButtons()
     {
-        LaunchButton button({Icon::Install, QStringLiteral("LeonOS installieren"), {}, QStringLiteral("x"), {}, true});
-        button.resize(264, 48);
+        LaunchButton button(Icon::Install, Launcher::installItem(), true);
+        button.resize(264, 44);
         button.show();
         button.activateWindow();
         button.setFocus();
         QTRY_VERIFY(button.hasFocus());
         QTest::qWait(300);
         const QImage image = button.grab().toImage();
-        QCOMPARE(image.pixelColor(1, 24), Theme::instance().palette().background);
-        QCOMPARE(image.pixelColor(6, 5), Theme::instance().palette().text);
+        // Der Rahmen liegt dunkel auf der hellen Füllung.
+        QVERIFY(image.pixelColor(132, 1).lightnessF() < 0.3F);
+        QVERIFY(image.pixelColor(132, 36).lightnessF() > 0.5F);
     }
 
     void screenReadersHearValuesAndStates()
@@ -260,10 +262,12 @@ private Q_SLOTS:
     {
         Window window(shells);
         window.show();
+        QTRY_COMPARE(window.terminals()->runningCount(), 1);
+        const int running = window.terminals()->runningCount();
         QSignalSpy dismissed(&window, &Window::dismissed);
         window.close();
         QCOMPARE(dismissed.size(), 1);
-        QCOMPARE(window.terminals()->runningCount(), 1);
+        QCOMPARE(window.terminals()->runningCount(), running);
         window.show();
         QVERIFY(window.isVisible());
     }
@@ -282,16 +286,92 @@ private Q_SLOTS:
     {
         Launcher launcher;
         QSignalSpy requested(&launcher, &Launcher::requested);
-        const auto buttons = launcher.findChildren<LaunchButton *>();
-        const QList<LaunchItem> expected = Launcher::items() + Launcher::systemItems();
-        QCOMPARE(buttons.size(), expected.size());
-        for (LaunchButton *button : buttons) {
-            button->click();
+        QList<LaunchItem> expected = {Launcher::searchItem()};
+        expected += Launcher::items() + Launcher::systemItems();
+        for (const LaunchItem &item : std::as_const(expected)) {
+            const auto buttons = launcher.findChildren<QPushButton *>();
+            const auto button = std::find_if(buttons.begin(), buttons.end(), [&item](QPushButton *entry) { return entry->text() == item.title; });
+            QVERIFY2(button != buttons.end(), qPrintable(item.title));
+            (*button)->click();
+            QCOMPARE(requested.last().first().toString(), item.program);
+            QCOMPARE(requested.last().at(1).toStringList(), item.arguments);
         }
         QCOMPARE(requested.size(), expected.size());
-        for (int index = 0; index < requested.size(); ++index) {
-            QCOMPARE(requested[index].first().toString(), expected[index].program);
+    }
+
+    // Beschriftungen dürfen nicht über die Kachel hinausragen.
+    void tileTitlesFit()
+    {
+        Window window(shells);
+        window.resize(1920, 1036);
+        window.show();
+        const QFontMetrics metrics(Theme::font(12, QFont::DemiBold));
+        for (const AppTile *tile : window.findChildren<AppTile *>()) {
+            QVERIFY2(metrics.horizontalAdvance(tile->text()) <= tile->width() - 4, qPrintable(tile->text()));
         }
+    }
+
+    void softenedImagesKeepTheirSize()
+    {
+        QImage image(301, 97, QImage::Format_RGB32);
+        image.fill(Qt::black);
+        image.setPixelColor(150, 48, Qt::white);
+        const QImage soft = glass::soften(image, 5);
+        QCOMPARE(soft.size(), image.size());
+        QVERIFY(soft.pixelColor(150, 48).lightnessF() < 0.2F);
+        QCOMPARE(glass::soften(QImage(1, 1, QImage::Format_RGB32), 5).size(), QSize(1, 1));
+    }
+
+    void glassFollowsItsWidgets()
+    {
+        QWidget window;
+        window.resize(400, 300);
+        QWidget card(&window);
+        card.setGeometry(100, 100, 120, 80);
+        glass::mark(&card);
+        QCOMPARE(glass::radiusOf(&card), glass::cardRadius);
+        window.show();
+        Scene scene;
+        scene.render(&window);
+        const QImage before = scene.pixmap().toImage();
+        QCOMPARE(before.size(), window.size());
+        card.move(220, 100);
+        scene.render(&window);
+        QVERIFY(scene.pixmap().toImage().pixelColor(300, 101) != before.pixelColor(300, 101));
+        card.hide();
+        scene.render(&window);
+        QCOMPARE(scene.pixmap().toImage(), scene.background().toImage().convertToFormat(scene.pixmap().toImage().format()));
+    }
+
+    // Das Terminal malt seinen Untergrund selbst. Ohne Bild stünde ein einfarbiger Kasten im Glas.
+    void terminalStandsOnTheGlass()
+    {
+        Window window(shells);
+        window.resize(1366, 700);
+        window.show();
+        QTRY_VERIFY(!window.findChild<Reveal *>());
+        QTest::qWait(300);
+        const QImage image = window.grab().toImage();
+        const QRect terminal(window.terminals()->mapTo(&window, QPoint()), window.terminals()->size());
+        // Vom Rand der Glasfläche bis ins Terminal darf nirgends eine Kante zu sehen sein.
+        const int row = terminal.bottom() - 60;
+        for (int x = terminal.left() + 6; x < terminal.left() + 60; ++x) {
+            const int step = std::abs(image.pixelColor(x, row).lightness() - image.pixelColor(x + 1, row).lightness());
+            QVERIFY2(step <= 2, qPrintable(QStringLiteral("Kante bei %1").arg(x - terminal.left())));
+        }
+        QVERIFY(image.pixelColor(terminal.left() + 40, row) != Theme::instance().palette().background);
+    }
+
+    void bubbleSettlesAtItsLevel()
+    {
+        QWidget owner;
+        Level level(&owner);
+        level.set(0.6);
+        QTRY_COMPARE(level.value(), 0.6);
+        const double phase = level.phase();
+        level.set(0.601);
+        QTest::qWait(50);
+        QCOMPARE(level.phase(), phase);
     }
 
     void droppedFilesAreOpened()
@@ -366,12 +446,14 @@ private Q_SLOTS:
         window.resize(folder.isEmpty() ? QSize(1366, 720) : QSize(1920, 1030));
         window.show();
         QTest::qWait(folder.isEmpty() ? 50 : 25000);
+        QList<QImage> seen;
         for (int index = 0; index < Theme::palettes().size(); ++index) {
             Theme::instance().select(index);
-            QTRY_VERIFY(!window.findChild<Dissolve *>());
+            QTRY_VERIFY(!window.findChild<Reveal *>());
             const QImage image = window.grab().toImage();
             QCOMPARE(image.size(), window.size());
-            QCOMPARE(image.pixelColor(2, 2), Theme::instance().palette().background);
+            QVERIFY(!seen.contains(image));
+            seen.append(image);
             if (!folder.isEmpty()) {
                 QVERIFY(image.save(QStringLiteral("%1/%2.png").arg(folder, Theme::instance().palette().name.toLower())));
             }
@@ -379,7 +461,7 @@ private Q_SLOTS:
         Theme::instance().select(0);
         if (!folder.isEmpty()) {
             window.resize(1366, 720);
-            QTRY_VERIFY(!window.findChild<Dissolve *>());
+            QTRY_VERIFY(!window.findChild<Reveal *>());
             QTest::qWait(1500);
             QVERIFY(window.grab().save(folder + QStringLiteral("/klein.png")));
         }

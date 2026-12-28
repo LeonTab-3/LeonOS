@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Name": "LeonOS",
+        "Description": "Runde Glasfenster mit Blasen als Knöpfen",
+        "Authors": [{ "Name": "Leon Tabasco" }],
+        "EnabledByDefault": true
+    },
+    "org.kde.kdecoration3": {
+        "blur": true,
+        "recommendedBorderSize": "None"
+    }
+}

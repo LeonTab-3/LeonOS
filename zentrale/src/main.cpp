@@ -56,6 +56,8 @@ int main(int argc, char *argv[])
     QApplication::setApplicationName(QStringLiteral("zentrale"));
     QApplication::setDesktopFileName(QStringLiteral("leonos-zentrale"));
 
+    // Die Zentrale malt sich selbst. Der Glasstil der übrigen Programme machte ihr Fenster durchsichtig.
+    QApplication::setStyle(QStringLiteral("Fusion"));
     // Fenster und Meldungen der Zentrale nutzen dieselbe Schrift.
     QApplication::setFont(Theme::font(14));
 

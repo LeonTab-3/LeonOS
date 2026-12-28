@@ -6,7 +6,7 @@
 
 class QLabel;
 
-// Farbfeld zum Umschalten der Farbwelt
+// Farbige Blase zum Umschalten der Farbwelt
 class Swatch : public Button
 {
     Q_OBJECT
@@ -21,7 +21,19 @@ private:
     int m_index;
 };
 
-// Kopfzeile: Zeichen, Rechner, Farbwelt, Akku, Datum und Uhrzeit.
+// Das Zeichen von LeonOS
+class Mark : public QWidget
+{
+    Q_OBJECT
+
+public:
+    explicit Mark(QWidget *parent = nullptr);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+};
+
+// Kopfzeile aus schwebenden Kapseln: links Zeichen und Rechner, rechts Farbwelt, Akku, Datum und Uhrzeit.
 class Header : public QWidget
 {
     Q_OBJECT
@@ -31,7 +43,6 @@ public:
     void refresh();
 
 protected:
-    void paintEvent(QPaintEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 private:

@@ -5,38 +5,51 @@
 
 #include <QWidget>
 
-class Pulse;
-
 struct LaunchItem {
-    Icon icon;
     QString title;
+    // Name im Symbolthema. Leer heißt: die Schaltfläche bringt ihr Zeichen selbst mit.
+    QString symbol;
     QString hint;
     QString program;
     QStringList arguments;
-    bool primary = false;
-    // Der Zusatz ist ein Tastenkürzel und wird als Tasten gezeichnet.
-    bool keys = false;
 };
 
-// Zeile mit Symbol, Name und Zusatz. Die Hauptaktion ist farbig gefüllt.
+// App als Kachel: großes Symbol, Name darunter
+class AppTile : public Button
+{
+    Q_OBJECT
+
+public:
+    explicit AppTile(const LaunchItem &item, QWidget *parent = nullptr);
+    QSize sizeHint() const override;
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    double radius() const override;
+
+private:
+    LaunchItem m_item;
+};
+
+// Kapsel mit Zeichen, Name und Tastenkürzel. Die Hauptaktion ist farbig gefüllt.
 class LaunchButton : public Button
 {
     Q_OBJECT
 
 public:
-    explicit LaunchButton(const LaunchItem &item, QWidget *parent = nullptr);
+    LaunchButton(Icon icon, const LaunchItem &item, bool primary, QWidget *parent = nullptr);
     QSize sizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
 
 private:
-    void paintKeys(QPainter &painter, const QRect &line) const;
-
+    Icon m_icon;
     LaunchItem m_item;
+    bool m_primary;
 };
 
-// Ablagefläche für Programme von Windows, Linux und Mac
+// Ablagefläche für Programme von Windows, Linux und Mac. Ist Platz, wird daraus eine große Blase.
 class DropButton : public Button
 {
     Q_OBJECT
@@ -45,15 +58,22 @@ public:
     explicit DropButton(QWidget *parent = nullptr);
     void setActive(bool active);
     QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
+    double radius() const override;
 
 private:
+    void paintLarge(QPainter &painter) const;
+    void paintSmall(QPainter &painter) const;
+
     bool m_active = false;
+    // Schwillt an, solange eine Datei darüber schwebt
+    QVariantAnimation m_swell;
 };
 
-// Linke Spalte: Programme öffnen, Apps starten, sperren und ausschalten.
+// Linke Spalte: suchen, Apps starten, Programme öffnen, sperren und ausschalten.
 class Launcher : public QWidget
 {
     Q_OBJECT
@@ -61,9 +81,10 @@ class Launcher : public QWidget
 public:
     explicit Launcher(QWidget *parent = nullptr);
     static QList<LaunchItem> items();
+    static LaunchItem searchItem();
+    static LaunchItem installItem();
     static QList<LaunchItem> systemItems();
     void focusFirst();
-    Pulse *pulse() const;
     void setDropActive(bool active);
 
 Q_SIGNALS:
@@ -72,10 +93,10 @@ Q_SIGNALS:
     void dismissed();
 
 private:
-    QWidget *createRows();
-    LaunchButton *createButton(const LaunchItem &item);
+    QWidget *createTiles();
+    void connectLaunch(QPushButton *button, const LaunchItem &item);
     void chooseProgramFile();
 
+    QPushButton *m_first = nullptr;
     DropButton *m_drop;
-    Pulse *m_pulse;
 };

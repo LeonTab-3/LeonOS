@@ -1,14 +1,14 @@
 [kdeglobals][KDE]
-widgetStyle=Breeze
+widgetStyle=kvantum
 
 [kdeglobals][General]
 ColorScheme=LeonOS
 
 [kdeglobals][Icons]
-Theme=breeze-dark
+Theme=LeonOS
 
 [plasmarc][Theme]
-name=default
+name=LeonOS
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
@@ -20,5 +20,5 @@ Theme=org.leonos.desktop
 Image=LeonOS
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.breeze
-theme=Breeze
+library=org.leonos.rahmen
+theme=
