@@ -71,3 +71,7 @@ leon status            # Was dieses System kann
 
 LeonOS baut auf Ubuntu, KDE, Wine und vielen weiteren freien Projekten auf, deren Lizenzen weiter gelten.
 Es ist kein offizielles Produkt von Canonical, Microsoft, Apple oder Anthropic.
+
+## Autor
+
+Von LeonTabasco ([@LeonTab-3](https://github.com/LeonTab-3))
